@@ -7,6 +7,7 @@ import 'package:pj52/data/models/models.dart';
 import 'package:pj52/data/parsers/account_parser.dart';
 import 'package:pj52/data/parsers/forum_index_parser.dart';
 import 'package:pj52/data/parsers/portal_parser.dart';
+import 'package:pj52/data/parsers/post_content_parser.dart';
 import 'package:pj52/data/parsers/ranklist_parser.dart';
 import 'package:pj52/data/parsers/thread_detail_parser.dart';
 import 'package:pj52/data/parsers/thread_list_parser.dart';
@@ -129,6 +130,20 @@ void main() {
   });
 
   group('帖子详情解析', () {
+    test('图片占位图 none.gif 不被当作图片节点', () {
+      // Discuz 懒加载：src 是 none.gif，真地址在 zoomfile/file。
+      const html = '<div class="t_f">'
+          '<img aid="1" src="https://static.52pojie.cn/static/image/common/none.gif" '
+          'zoomfile="https://attach.52pojie.cn/forum/a.png" file="https://attach.52pojie.cn/forum/a.png" />'
+          '</div>';
+      final nodes = PostContentParser.parseHtml(html);
+      final images = nodes.whereType<ImageNode>().toList();
+      expect(images.length, 1);
+      expect(images.first.url, 'https://attach.52pojie.cn/forum/a.png');
+      // 缩略图不能是 none.gif，否则页面上是空白
+      expect(images.first.thumbUrl, isNot(contains('none.gif')));
+    });
+
     final detail = ThreadDetailParser.parse(loadFixture('thread_detail.html.gbk'));
 
     test('标题与 tid', () {
@@ -247,6 +262,27 @@ void main() {
       expect(form!.action, contains('loginsubmit=yes'));
       expect(form.formhash, isNotEmpty);
       expect(form.formhash.length, 8);
+    });
+
+    test('验证码 hash 从登录表单内部取，不误取找回密码表单的', () {
+      // 真实页面里有两个 updateseccode：cS（登录表单）和 cSl4A（找回密码）。
+      // 之前取整页第一个且写死 4 位，导致 hash 为 null、needSeccode=false。
+      final form = AccountParser.parseLoginForm(loadFixture('login_page.html.gbk'));
+      expect(form, isNotNull);
+      expect(form!.needSeccode, isTrue);
+      expect(form.seccodeHash, 'cS');
+    });
+
+    test('短 hash（2 位）也能识别为需要验证码', () {
+      const page = '<html><body>'
+          '<form id="loginform_abc" name="login" action="member.php?mod=logging&action=login&loginsubmit=yes">'
+          '<input type="hidden" name="formhash" value="12345678" />'
+          '<script>updateseccode(\'cS\', \'...\', \'member::logging\');</script>'
+          '</form></body></html>';
+      final form = AccountParser.parseLoginForm(page);
+      expect(form, isNotNull);
+      expect(form!.seccodeHash, 'cS');
+      expect(form.needSeccode, isTrue);
     });
 
     test('游客页面识别为未登录', () {

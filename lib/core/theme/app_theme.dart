@@ -1,17 +1,34 @@
 import 'package:flutter/material.dart';
 
-/// 配色取自 52pojie 论坛的 Discuz 模板：蓝色主色 + 橙色强调。
+/// 配色取自 52pojie 论坛的 Discuz 模板，按新排版规范调整为灰蓝色系。
 abstract final class AppColors {
-  static const Color brand = Color(0xFF1D6FD6);
-  static const Color brandDark = Color(0xFF1557AB);
+  /// 主色：灰蓝。顶部图标、选中态、按钮。
+  static const Color brand = Color(0xFF516E97);
+  static const Color brandDark = Color(0xFF3B5984);
+
+  /// 浅蓝标签底 + 文字
+  static const Color brandSoft = Color(0xFFEAF0F8);
+  static const Color brandSoftText = Color(0xFF3B5984);
+
+  /// 胶囊选中态
+  static const Color pillActive = Color(0xFF55749E);
+
   static const Color accent = Color(0xFFF26C4F);
   static const Color success = Color(0xFF2E9E5B);
   static const Color warning = Color(0xFFE6A23C);
   static const Color danger = Color(0xFFE5484D);
 
+  /// 文字层级
+  static const Color textPrimary = Color(0xFF111827);
+  static const Color textBody = Color(0xFF4B5563);
+  static const Color textMuted = Color(0xFF9CA3AF);
+
   static const Color lightBackground = Color(0xFFF4F6F9);
   static const Color lightSurface = Color(0xFFFFFFFF);
-  static const Color lightBorder = Color(0xFFE3E7ED);
+  static const Color lightBorder = Color(0xFFEEF1F6);
+
+  /// 公告卡片底色
+  static const Color noticeBackground = Color(0xFFEDF2F8);
 
   static const Color darkBackground = Color(0xFF121417);
   static const Color darkSurface = Color(0xFF1B1E23);

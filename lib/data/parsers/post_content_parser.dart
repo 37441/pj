@@ -253,21 +253,33 @@ class _Builder {
   }
 
   void _addImage(dom.Element node) {
-    final url = UrlUtils.absolute(
-      node.attributes['zoomfile'] ?? node.attributes['file'] ?? node.attributes['src'],
-    );
-    if (url == null) return;
-    // 占位图 / 懒加载占位不算内容。
-    if (url.contains('/none.gif') || url.endsWith('none.gif')) {
-      final real = UrlUtils.absolute(node.attributes['zoomfile'] ?? node.attributes['file']);
-      if (real == null) return;
-      _nodes.add(ImageNode(url: real, thumbUrl: UrlUtils.absolute(node.attributes['src'])));
-      return;
+    // Discuz 懒加载会把真地址放在 data-src，src 只是个占位。
+    final candidates = <String?>[
+      node.attributes['zoomfile'],
+      node.attributes['file'],
+      node.attributes['data-src'],
+      node.attributes['src'],
+    ];
+    String? pick(bool Function(String) accept) {
+      for (final raw in candidates) {
+        final abs = UrlUtils.absolute(raw);
+        if (abs != null && accept(abs)) return abs;
+      }
+      return null;
     }
-    final thumb = UrlUtils.absolute(node.attributes['src']);
+
+    bool isPlaceholder(String url) =>
+        url.contains('/none.gif') || url.endsWith('none.gif');
+
+    // 占位图（none.gif）不能当缩略图用 —— 它是一张 1x1 透明图，
+    // 之前把它塞进 thumbUrl，帖子里的图就全变成了空白。
+    final real = pick((url) => !isPlaceholder(url));
+    if (real == null) return;
+
+    final thumb = pick((url) => !isPlaceholder(url) && url != real);
     _nodes.add(ImageNode(
-      url: url,
-      thumbUrl: (thumb == null || thumb == url) ? null : thumb,
+      url: real,
+      thumbUrl: thumb,
       alt: node.attributes['alt'],
     ));
   }

@@ -1,3 +1,5 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
@@ -120,32 +122,165 @@ class _MainShellState extends State<MainShell> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      extendBody: true,
       body: IndexedStack(index: _index, children: _pages),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _index,
-        onDestinationSelected: (value) => setState(() => _index = value),
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.forum_outlined),
-            selectedIcon: Icon(Icons.forum),
-            label: '首页',
+      floatingActionButton: _index == 0
+          ? Padding(
+              padding: const EdgeInsets.only(bottom: 74),
+              child: _ComposeFab(),
+            )
+          : null,
+      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
+      bottomNavigationBar: _GlassNavBar(
+        index: _index,
+        onChanged: (value) => setState(() => _index = value),
+      ),
+    );
+  }
+}
+
+/// 悬浮发帖按钮：胶囊形毛玻璃质感。
+class _ComposeFab extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(24),
+      elevation: 6,
+      shadowColor: Colors.black.withAlpha(38),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(24),
+        onTap: () => ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('发帖需要登录后在网页端操作')),
+        ),
+        child: const Padding(
+          padding: EdgeInsets.symmetric(horizontal: 16, vertical: 11),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.edit_outlined, size: 17, color: AppColors.brand),
+              SizedBox(width: 6),
+              Text(
+                '发帖',
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.brand,
+                ),
+              ),
+            ],
           ),
-          NavigationDestination(
-            icon: Icon(Icons.grid_view_outlined),
-            selectedIcon: Icon(Icons.grid_view),
-            label: '版块',
+        ),
+      ),
+    );
+  }
+}
+
+/// 底部导航：悬浮胶囊 + 毛玻璃浅灰底。
+class _GlassNavBar extends StatelessWidget {
+  const _GlassNavBar({required this.index, required this.onChanged});
+
+  final int index;
+  final ValueChanged<int> onChanged;
+
+  static const _tabs = <(IconData, IconData, String)>[
+    (Icons.home_outlined, Icons.home_rounded, '首页'),
+    (Icons.grid_view_outlined, Icons.grid_view_rounded, '版块'),
+    (Icons.search_outlined, Icons.search_rounded, '搜索'),
+    (Icons.person_outline, Icons.person_rounded, '我的'),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final bottomInset = MediaQuery.of(context).padding.bottom;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(12, 0, 12, bottomInset > 0 ? bottomInset - 4 : 8),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(22),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+          child: Container(
+            height: 60,
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF0F3F8).withAlpha(232),
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(color: Colors.white.withAlpha(180)),
+            ),
+            child: Row(
+              children: [
+                for (var i = 0; i < _tabs.length; i++)
+                  Expanded(
+                    child: _NavItem(
+                      icon: _tabs[i].$1,
+                      activeIcon: _tabs[i].$2,
+                      label: _tabs[i].$3,
+                      active: i == index,
+                      onTap: () => onChanged(i),
+                    ),
+                  ),
+              ],
+            ),
           ),
-          NavigationDestination(
-            icon: Icon(Icons.search_outlined),
-            selectedIcon: Icon(Icons.search),
-            label: '搜索',
+        ),
+      ),
+    );
+  }
+}
+
+class _NavItem extends StatelessWidget {
+  const _NavItem({
+    required this.icon,
+    required this.activeIcon,
+    required this.label,
+    required this.active,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final IconData activeIcon;
+  final String label;
+  final bool active;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: Center(
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          padding: EdgeInsets.symmetric(
+            horizontal: active ? 14 : 10,
+            vertical: 8,
           ),
-          NavigationDestination(
-            icon: Icon(Icons.person_outline),
-            selectedIcon: Icon(Icons.person),
-            label: '我的',
+          decoration: BoxDecoration(
+            color: active ? AppColors.brandSoft : Colors.transparent,
+            borderRadius: BorderRadius.circular(14),
           ),
-        ],
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                active ? activeIcon : icon,
+                size: 21,
+                color: active ? AppColors.brand : AppColors.textMuted,
+              ),
+              if (active) ...[
+                const SizedBox(width: 5),
+                Text(
+                  label,
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.brand,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
       ),
     );
   }

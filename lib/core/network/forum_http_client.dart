@@ -238,6 +238,20 @@ class ForumHttpClient {
       throw const ApiException('WAF 挑战页', kind: ApiErrorKind.wafBlocked, statusCode: 403);
     }
 
+    // Discuz 的「如果您的浏览器没有自动跳转」页：200 返回，正文只有一句跳转提示。
+    // 这**不是**错误 —— 帖子被移动/合并、需要登录后才能看时会出现。
+    // 之前把它当提示页抛异常，于是整页打不开。
+    final redirect = _extractDiscuzRedirect(text);
+    if (redirect != null) {
+      AppLog.w('http', '站点跳转页', details: '$url → ${redirect.target ?? '未知'}');
+      throw ApiException(
+        redirect.message ?? '页面需要跳转，请稍后重试',
+        kind: redirect.needsLogin ? ApiErrorKind.unauthorized : ApiErrorKind.forumMessage,
+        statusCode: status,
+        forumMessage: redirect.message,
+      );
+    }
+
     final notice = _extractDiscuzNotice(text);
     if (notice != null) {
       final isAuth = _noticeIsAuth(notice);
@@ -249,6 +263,40 @@ class ForumHttpClient {
         forumMessage: notice,
       );
     }
+  }
+
+  /// Discuz 跳转页：`<div id="messagelink">` 里带「自动跳转」与目标链接。
+  ///
+  /// 典型文案：「如果您的浏览器没有自动跳转，请点击此链接」。
+  static _DiscuzRedirect? _extractDiscuzRedirect(String html) {
+    if (!html.contains('自动跳转') && !html.contains('messagelink')) return null;
+
+    // 目标地址
+    String? target;
+    final link = RegExp(
+      r'<a[^>]+href="([^"]+)"[^>]*>\s*(?:点击|请点击)[^<]*<',
+      dotAll: true,
+    ).firstMatch(html);
+    if (link != null) target = link.group(1);
+
+    // 正文
+    String? message;
+    final box = RegExp(
+      r'<div[^>]+id="messagelink"[^>]*>(.*?)<\/div>',
+      dotAll: true,
+    ).firstMatch(html);
+    if (box != null) {
+      final plain = _stripTags(box.group(1)!);
+      if (plain.isNotEmpty) message = plain;
+    }
+    message ??= '页面需要跳转，请稍后重试';
+
+    // 需要登录才能看的跳转
+    final needsLogin = message.contains('登录') ||
+        (target != null &&
+            (target.contains('mod=logging') || target.contains('action=login')));
+
+    return _DiscuzRedirect(message: message, target: target, needsLogin: needsLogin);
   }
 
   /// 玄武盾的 JS 挑战页特征：只有脚本、没有正文、含 `wzws` / 密集的
@@ -308,7 +356,6 @@ class ForumHttpClient {
     const hints = ['请先登录', '需要登录', '登录后才能', '您需要登录', '登录后才可以', '尚未登录'];
     return hints.any(message.contains);
   }
-
   static String _describeDioError(DioException error) {
     switch (error.type) {
       case DioExceptionType.connectionTimeout:
@@ -341,3 +388,12 @@ Uint8List encodeGbkText(String text) => Uint8List.fromList(gbk.encode(text));
 
 /// 便于单测：UTF-8 字节。
 Uint8List encodeUtf8Text(String text) => Uint8List.fromList(utf8.encode(text));
+
+/// Discuz 跳转页信息（`<div id="messagelink">`）。
+class _DiscuzRedirect {
+  const _DiscuzRedirect({this.message, this.target, this.needsLogin = false});
+
+  final String? message;
+  final String? target;
+  final bool needsLogin;
+}

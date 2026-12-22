@@ -206,15 +206,21 @@ class _LoginPageState extends State<LoginPage> {
                   ),
                   const SizedBox(width: 10),
                   GestureDetector(
-                    onTap: () => setState(
-                      () => _codeStamp = DateTime.now().millisecondsSinceEpoch,
-                    ),
+                    onTap: () => setState(() {
+                      _codeStamp = DateTime.now().millisecondsSinceEpoch;
+                    }),
                     child: SiteImage(
-                      '${AccountParser.seccodeImageUrl(_form!.seccodeHash!)}&t=$_codeStamp',
+                      // _codeStamp 变了 key 就变，组件整体重建，拿到新图。
+                      key: ValueKey(_codeStamp),
+                      // update 参数变了 URL 就变，forceRefresh 让缓存失效。
+                      AccountParser.seccodeImageUrl(_form!.seccodeHash!),
                       width: 108,
                       height: 52,
                       fit: BoxFit.fill,
                       placeholderIcon: Icons.refresh,
+                      // 验证码图必须当成从登录页发出的请求，否则站点不认。
+                      referer: '${AppConfig.baseUrl}/member.php?mod=logging&action=login',
+                      forceRefresh: true,
                     ),
                   ),
                 ],

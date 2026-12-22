@@ -293,8 +293,9 @@ class ForumApi {
 /// 导读视图。
 enum GuideView {
   newThread('newthread', '最新发表'),
-  newReply('newreply', '最新回复'),
-  hot('hot', '热门');
+  newReply('new', '最新回复'),
+  hot('hot', '最新热门'),
+  digest('digest', '最新精华');
 
   const GuideView(this.queryValue, this.label);
 

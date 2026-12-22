@@ -29,7 +29,9 @@ abstract final class AccountParser {
 
     final seccodeInput = form.querySelector('input[name="seccodeverify"]');
     final hashInput = form.querySelector('input[name="seccodehash"]');
-    final idhash = _seccodeHashOf(doc);
+    // hash 必须从**登录表单内部**找：同一页还有找回密码表单，
+    // 它也有一个 updateseccode，取错了图与校验就对不上。
+    final idhash = _seccodeHashOf(form, doc);
 
     return LoginForm(
       action: UrlUtils.absolute(action) ?? action,
@@ -40,12 +42,22 @@ abstract final class AccountParser {
     );
   }
 
-  /// 从 `updateseccode('cS', ...)` 或 `misc.php?mod=seccode&...&idhash=cS` 里取 hash。
-  static String? _seccodeHashOf(dom.Document doc) {
-    final html = doc.outerHtml;
-    final fromCall = RegExp(r"updateseccode\('([A-Za-z0-9]{4})'").firstMatch(html);
-    if (fromCall != null) return fromCall.group(1);
-    final fromUrl = RegExp(r'idhash=([A-Za-z0-9]{4})').firstMatch(html);
+  /// 从 `updateseccode('cS', ...)` 或 `idhash=cS` 里取 hash。
+  ///
+  /// hash 长度不固定：实测登录表单是 2 位（`cS`），也有 4 位的情况。
+  /// 之前写死 `{4}` 导致取不到，`needSeccode` 永远是 false，
+  /// 提交时不带 `seccodeverify` —— 站点于是回「验证码填写错误」。
+  static String? _seccodeHashOf(dom.Element form, dom.Document doc) {
+    // 1. 表单内的 updateseccode 调用（最可靠）。
+    final inForm = RegExp(r"updateseccode\('([A-Za-z0-9]{2,8})'").firstMatch(form.outerHtml);
+    if (inForm != null) return inForm.group(1);
+
+    // 2. 表单内隐藏字段 seccodehash 的兄弟输入框 idhash。
+    final idhashInput = form.querySelector('input[name="idhash"]')?.attributes['value'];
+    if (idhashInput != null && idhashInput.isNotEmpty) return idhashInput;
+
+    // 3. 整页搜 idhash=xxxx（兜底）。
+    final fromUrl = RegExp(r'idhash=([A-Za-z0-9]{2,8})').firstMatch(doc.outerHtml);
     return fromUrl?.group(1);
   }
 

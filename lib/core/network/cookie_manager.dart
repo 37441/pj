@@ -15,6 +15,11 @@ class CookieManager {
 
   final PersistCookieJar _jar;
 
+  /// 全局实例。图片加载器拿不到 AppState，只能走这里。
+  ///
+  /// 在 [create] 完成后赋值，之前为 null（图片加载会自动降级为匿名请求）。
+  static CookieManager? shared;
+
   /// 初始化持久化 jar。目录取应用支持目录，随应用卸载清除。
   static Future<CookieManager> create() async {
     final dir = await getApplicationSupportDirectory();
@@ -27,7 +32,9 @@ class CookieManager {
       storage: FileStorage(cookieDir.path),
     );
     await jar.forceInit();
-    return CookieManager._(jar);
+    final manager = CookieManager._(jar);
+    shared = manager;
+    return manager;
   }
 
   /// 把 cookie 拦截器装到 Dio 上。
@@ -53,6 +60,16 @@ class CookieManager {
     return {
       'Cookie': cookies.map((c) => '${c.name}=${c.value}').join('; '),
     };
+  }
+
+  /// 直接给出该 URI 对应的 `Cookie` 头字符串（空字符串表示没有）。
+  ///
+  /// 验证码图必须带会话 cookie：站点把验证码绑在会话上，
+  /// 换一个会话拿到的图与校验用的不是同一张。
+  Future<String> headerFor(Uri uri) async {
+    final cookies = await _jar.loadForRequest(uri);
+    if (cookies.isEmpty) return '';
+    return cookies.map((c) => '${c.name}=${c.value}').join('; ');
   }
 }
 
