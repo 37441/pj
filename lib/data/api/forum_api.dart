@@ -179,6 +179,11 @@ class ForumApi {
       form.action,
       fields: fields,
       referer: AppConfig.baseUrl,
+      // 不跟随重定向：登录成功时 Location 是成功标志，跟丢就判不出来。
+      // 失败时站点直接 200 返回提示页（验证码错、密码错）。
+      noFollowRedirect: true,
+      // 提示页要交给 parseLoginResult 解析，不能当异常抛掉。
+      allowNoticePage: true,
     );
 
     final result = AccountParser.parseLoginResult(

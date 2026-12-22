@@ -2,6 +2,8 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:pj52/core/network/forum_http_client.dart';
+
 import 'package:pj52/core/utils/gbk_text.dart';
 import 'package:pj52/data/models/models.dart';
 import 'package:pj52/data/parsers/account_parser.dart';
@@ -308,6 +310,36 @@ void main() {
       const notice = '<html><body><div id="messagetext" class="alert_info">'
           '<p>您需要先登录才能继续本操作</p></div></body></html>';
       expect(AccountParser.parseNotice(notice), contains('需要先登录'));
+    });
+  });
+
+  group('Discuz 跳转页识别', () {
+    test('正常登录页里的隐藏占位模板不被当成跳转页', () {
+      // 真实登录页内嵌了 <div id="main_succeed" style="display:none">
+      // 里有「如果您的浏览器没有自动跳转，请点击此链接」。
+      // 之前只看文案，导致登录页整个被判成跳转页。
+      final html = loadFixture('login_page.html.gbk');
+      expect(extractDiscuzRedirect(html), isNull);
+    });
+
+    test('真正的跳转页（有 messagelink）被识别', () {
+      const html = '<html><body><div id="messagelink">'
+          '<p>如果您的浏览器没有自动跳转，请点击此链接</p>'
+          '<a href="https://www.52pojie.cn/forum.php">点击这里返回</a>'
+          '</div></body></html>';
+      final r = extractDiscuzRedirect(html);
+      expect(r, isNotNull);
+      expect(r!.message, contains('自动跳转'));
+      expect(r.target, contains('forum.php'));
+    });
+
+    test('需要登录的跳转页标记 needsLogin', () {
+      const html = '<html><body><div id="messagelink">'
+          '<p>请先登录</p><a href="member.php?mod=logging&action=login">登录</a>'
+          '</div></body></html>';
+      final r = extractDiscuzRedirect(html);
+      expect(r, isNotNull);
+      expect(r!.needsLogin, isTrue);
     });
   });
 }

@@ -124,53 +124,9 @@ class _MainShellState extends State<MainShell> {
     return Scaffold(
       extendBody: true,
       body: IndexedStack(index: _index, children: _pages),
-      floatingActionButton: _index == 0
-          ? Padding(
-              padding: const EdgeInsets.only(bottom: 74),
-              child: _ComposeFab(),
-            )
-          : null,
-      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
       bottomNavigationBar: _GlassNavBar(
         index: _index,
         onChanged: (value) => setState(() => _index = value),
-      ),
-    );
-  }
-}
-
-/// 悬浮发帖按钮：胶囊形毛玻璃质感。
-class _ComposeFab extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(24),
-      elevation: 6,
-      shadowColor: Colors.black.withAlpha(38),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(24),
-        onTap: () => ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('发帖需要登录后在网页端操作')),
-        ),
-        child: const Padding(
-          padding: EdgeInsets.symmetric(horizontal: 16, vertical: 11),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(Icons.edit_outlined, size: 17, color: AppColors.brand),
-              SizedBox(width: 6),
-              Text(
-                '发帖',
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.brand,
-                ),
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }
