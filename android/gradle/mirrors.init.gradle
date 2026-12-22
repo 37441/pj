@@ -1,0 +1,29 @@
+// Gradle init 脚本：给所有构建（包括 Flutter SDK 里 includeBuild 的 flutter_tools/gradle）
+// 的 settings 级仓库前置镜像，避开 repo.maven.apache.org 的 429 限流。
+// 只动 settings 级 repositories —— flutter_tools/gradle 开了 FAIL_ON_PROJECT_REPOS，
+// 往 project 级塞仓库会直接让构建失败。
+// CI 里由 workflow 拷贝到 ~/.gradle/init.d/。
+
+def mirrorUrls = [
+    // 阿里云：Google 仓库 + Maven Central 代理 + Gradle 插件门户
+    'https://maven.aliyun.com/repository/google',
+    'https://maven.aliyun.com/repository/public',
+    'https://maven.aliyun.com/repository/gradle-plugin',
+    // 腾讯云：自带 google + central 聚合
+    'https://mirrors.cloud.tencent.com/nexus/repository/maven-public/',
+    // Google 托管的 Maven Central 镜像（GitHub Runner 在美区，这条最稳）
+    'https://maven-central.storage-download.googleapis.com/maven2/',
+]
+
+beforeSettings { settings ->
+    settings.pluginManagement {
+        repositories {
+            mirrorUrls.each { mirrorUrl -> maven { url mirrorUrl } }
+        }
+    }
+    settings.dependencyResolutionManagement {
+        repositories {
+            mirrorUrls.each { mirrorUrl -> maven { url mirrorUrl } }
+        }
+    }
+}
