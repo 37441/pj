@@ -117,6 +117,15 @@ class AppState extends ChangeNotifier {
     await refreshSession();
   }
 
+  /// 把网页登录拿到的 Cookie 头写进本地 jar。
+  ///
+  /// 这是网页登录接管 Dio 请求的唯一入口：原生 WebView 在真实页面里
+  /// 完成了人机验证并拿到 `_auth`，剩下的就只是把凭据搬过来。
+  Future<void> importCookies(String header) async {
+    await cookies.saveHeader(header);
+    AppLog.i('auth', '已导入网页登录 Cookie');
+  }
+
   Future<void> logout() async {
     AppLog.i('auth', '退出登录');
     await api.logout();

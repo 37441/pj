@@ -27,6 +27,14 @@
             </intent-filter>
         </activity>
 
+        <!-- 网页登录窗口：站点把验证码换成了 recaptcha 组件，纯 HTTP 登录过不去 -->
+        <activity
+            android:name=".WebLoginActivity"
+            android:exported="false"
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
+            android:hardwareAccelerated="true"
+            android:windowSoftInputMode="adjustResize" />
+
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />

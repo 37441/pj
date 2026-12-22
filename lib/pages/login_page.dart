@@ -1,20 +1,22 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 
 import '../core/config/app_config.dart';
 import '../core/theme/app_theme.dart';
-import '../data/models/models.dart';
-import '../data/parsers/account_parser.dart';
-import '../services/app_state.dart';
-import '../widgets/site_image.dart';
+import '../services/web_login_bridge.dart';
 import '../widgets/state_view.dart';
 
 /// 登录页。
 ///
-/// 52pojie 的登录流程有两个坑，这里都按真实行为处理：
-/// 1. `formhash` + `loginhash` 必须取自打开登录页时的那次响应，不能自己拼；
-/// 2. 验证码输入框是 JS 注入的，HTML 里没有 `seccodeverify` 字段，
-///    所以第一次提交常常回「验证码填写错误」—— 拿到这个提示后必须
-///    自动切到「显示验证码」状态，让用户补填再提交。
+/// 为什么不做内嵌表单：52pojie 把 Discuz 原生验证码换成了自建的
+/// `cdc_recaptcha` 插件（按 Google reCAPTCHA → hCaptcha → Turnstile 探测），
+/// 必须在真实浏览器环境里完成一次人机验证才发 token。纯 HTTP 提交
+/// 永远回「验证码填写错误」。
+///
+/// 所以这里只做一件事：拉起系统 WebView 打开站点真实登录页，
+/// 用户在网页里完成登录（含人机验证），成功判定交给原生侧看 `_auth`
+/// cookie，拿到后回传给应用自己的持久化 cookie jar。
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
 
@@ -23,111 +25,58 @@ class LoginPage extends StatefulWidget {
 }
 
 class _LoginPageState extends State<LoginPage> {
-  final _userCtrl = TextEditingController();
-  final _passCtrl = TextEditingController();
-  final _codeCtrl = TextEditingController();
-
-  LoginForm? _form;
-  Object? _formError;
-  bool _loadingForm = true;
-
-  bool _submitting = false;
+  bool _opening = false;
   String? _message;
-  bool _showCode = false;
 
-  /// 每次刷新验证码加一个时间戳，避免图片缓存住旧图。
-  int _codeStamp = 0;
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _loadForm());
-  }
-
-  @override
-  void dispose() {
-    _userCtrl.dispose();
-    _passCtrl.dispose();
-    _codeCtrl.dispose();
-    super.dispose();
-  }
-
-  Future<void> _loadForm({bool keepCode = false}) async {
+  Future<void> _openWebLogin() async {
+    if (_opening) return;
     setState(() {
-      _loadingForm = true;
-      _formError = null;
-    });
-    try {
-      final form = await AppScope.read(context).loginForm();
-      if (!mounted) return;
-      setState(() {
-        _form = form;
-        _loadingForm = false;
-        if (!keepCode) _showCode = form.needSeccode;
-      });
-    } catch (error) {
-      if (!mounted) return;
-      setState(() {
-        _formError = error;
-        _loadingForm = false;
-      });
-    }
-  }
-
-  Future<void> _submit() async {
-    final form = _form;
-    if (form == null || _submitting) return;
-    final username = _userCtrl.text.trim();
-    final password = _passCtrl.text;
-    if (username.isEmpty || password.isEmpty) {
-      setState(() => _message = '请填写用户名和密码');
-      return;
-    }
-    if (_showCode && _codeCtrl.text.trim().isEmpty) {
-      setState(() => _message = '请填写验证码');
-      return;
-    }
-
-    FocusScope.of(context).unfocus();
-    setState(() {
-      _submitting = true;
+      _opening = true;
       _message = null;
     });
 
     final state = AppScope.read(context);
     try {
-      await state.login(
-        username: username,
-        password: password,
-        seccode: _showCode ? _codeCtrl.text.trim() : null,
-      );
+      final header = await WebLoginBridge.openLoginPage();
       if (!mounted) return;
-      Navigator.of(context).pop(true);
-    } on LoginFailure catch (failure) {
+
+      if (header == null || header.isEmpty) {
+        setState(() {
+          _opening = false;
+          _message = '未完成登录（已取消）';
+        });
+        return;
+      }
+
+      // 把 WebView 的 cookie 搬进应用自己的 jar，再回站点确认登录态。
+      final cookies = WebLoginBridge.parseCookieHeader(header);
+      if (cookies.isEmpty) {
+        setState(() {
+          _opening = false;
+          _message = '登录窗口未返回有效凭据，请重试';
+        });
+        return;
+      }
+      await state.importCookies(header);
+      await state.refreshSession();
+
       if (!mounted) return;
-      setState(() {
-        _submitting = false;
-        _message = failure.message;
-        // 站点说要验证码（或验证码填错），就把它亮出来，并换一张图。
-        if (failure.needSeccode || _looksLikeCaptchaError(failure.message)) {
-          _showCode = true;
-          _codeCtrl.clear();
-          _codeStamp = DateTime.now().millisecondsSinceEpoch;
-        }
-      });
-      // 表单 hash 用过一次就可能失效，重新取一份。
-      await _loadForm(keepCode: true);
+      if (state.isLoggedIn) {
+        Navigator.of(context).pop(true);
+      } else {
+        setState(() {
+          _opening = false;
+          _message = '已拿到凭据但站点未确认登录，请重试';
+        });
+      }
     } catch (error) {
       if (!mounted) return;
       setState(() {
-        _submitting = false;
+        _opening = false;
         _message = describeError(error);
       });
     }
   }
-
-  static bool _looksLikeCaptchaError(String text) =>
-      text.contains('验证码') || text.contains('secchode') || text.contains('seccode');
 
   @override
   Widget build(BuildContext context) {
@@ -135,9 +84,9 @@ class _LoginPageState extends State<LoginPage> {
     return Scaffold(
       appBar: AppBar(title: const Text('登录吾爱破解')),
       body: StateView(
-        loading: _loadingForm,
-        error: _formError,
-        onRetry: _loadForm,
+        loading: false,
+        error: null,
+        onRetry: _openWebLogin,
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
           children: [
@@ -164,75 +113,34 @@ class _LoginPageState extends State<LoginPage> {
               ),
             ),
             const SizedBox(height: 28),
-            TextField(
-              controller: _userCtrl,
-              textInputAction: TextInputAction.next,
-              autofillHints: const [AutofillHints.username],
-              decoration: const InputDecoration(
-                labelText: '用户名 / 邮箱',
-                prefixIcon: Icon(Icons.person_outline),
-                border: OutlineInputBorder(),
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: AppColors.brand.withAlpha(12),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: AppColors.brand.withAlpha(60)),
               ),
-            ),
-            const SizedBox(height: 14),
-            TextField(
-              controller: _passCtrl,
-              obscureText: true,
-              textInputAction: _showCode ? TextInputAction.next : TextInputAction.done,
-              autofillHints: const [AutofillHints.password],
-              onSubmitted: (_) => _showCode ? null : _submit(),
-              decoration: const InputDecoration(
-                labelText: '密码',
-                prefixIcon: Icon(Icons.key_outlined),
-                border: OutlineInputBorder(),
-              ),
-            ),
-            if (_showCode && _form?.seccodeHash != null) ...[
-              const SizedBox(height: 14),
-              Row(
+              child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _codeCtrl,
-                      textInputAction: TextInputAction.done,
-                      onSubmitted: (_) => _submit(),
-                      decoration: const InputDecoration(
-                        labelText: '验证码',
-                        prefixIcon: Icon(Icons.verified_outlined),
-                        border: OutlineInputBorder(),
-                      ),
-                    ),
+                  Row(
+                    children: [
+                      const Icon(Icons.shield_outlined, size: 18, color: AppColors.brand),
+                      const SizedBox(width: 8),
+                      Text('在网页里登录，更安全', style: theme.textTheme.titleSmall),
+                    ],
                   ),
-                  const SizedBox(width: 10),
-                  GestureDetector(
-                    onTap: () => setState(() {
-                      _codeStamp = DateTime.now().millisecondsSinceEpoch;
-                    }),
-                    child: SiteImage(
-                      // _codeStamp 变了 key 就变，组件整体重建，拿到新图。
-                      key: ValueKey(_codeStamp),
-                      // update 参数变了 URL 就变，forceRefresh 让缓存失效。
-                      AccountParser.seccodeImageUrl(_form!.seccodeHash!),
-                      width: 108,
-                      height: 52,
-                      fit: BoxFit.fill,
-                      placeholderIcon: Icons.refresh,
-                      // 验证码图必须当成从登录页发出的请求，否则站点不认。
-                      referer: '${AppConfig.baseUrl}/member.php?mod=logging&action=login',
-                      forceRefresh: true,
-                    ),
+                  const SizedBox(height: 8),
+                  Text(
+                    '吾爱破解的登录页有真人验证，只能在网页里完成。\n'
+                    '点击下方按钮打开站点官方登录页，登录成功后会自动返回本应用。',
+                    style: theme.textTheme.bodySmall?.copyWith(color: theme.hintColor, height: 1.6),
                   ),
                 ],
               ),
-              const SizedBox(height: 6),
-              Text(
-                '看不清？点图片换一张',
-                style: theme.textTheme.bodySmall?.copyWith(color: theme.hintColor),
-              ),
-            ],
+            ),
+            const SizedBox(height: 22),
             if (_message != null) ...[
-              const SizedBox(height: 16),
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
@@ -254,25 +162,32 @@ class _LoginPageState extends State<LoginPage> {
                   ],
                 ),
               ),
+              const SizedBox(height: 16),
             ],
-            const SizedBox(height: 22),
             FilledButton(
-              onPressed: _submitting ? null : _submit,
-              child: _submitting
+              onPressed: _opening ? null : _openWebLogin,
+              child: _opening
                   ? const SizedBox(
                       width: 20,
                       height: 20,
                       child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                     )
-                  : const Text('登录'),
+                  : const Text('打开网页登录'),
             ),
             const SizedBox(height: 18),
             Text(
-              '本应用直接复用站点网页登录流程，不保存你的密码；'
-              '登录凭据只以 Cookie 形式存在本机。',
+              '本应用不保存你的密码；登录凭据只以 Cookie 形式存在本机。',
               textAlign: TextAlign.center,
               style: theme.textTheme.bodySmall?.copyWith(color: theme.hintColor),
             ),
+            if (Platform.isAndroid) ...[
+              const SizedBox(height: 8),
+              Text(
+                '登录页在系统浏览器组件中打开，需联网加载人机验证服务。',
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodySmall?.copyWith(color: theme.hintColor),
+              ),
+            ],
           ],
         ),
       ),

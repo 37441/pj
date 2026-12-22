@@ -53,6 +53,38 @@ class CookieManager {
     await _jar.deleteAll();
   }
 
+  /// 写入一串 `name=value; name2=value2` 形式的 Cookie 头。
+  ///
+  /// 用于网页登录成功后把 WebView 的 cookie 搬进应用自己的 jar：
+  /// 原生侧只能拿到「Cookie 请求头」这一个形态（属性已丢），
+  /// 所以统一按站点主域 `.52pojie.cn` + `/` 落库。
+  Future<void> saveHeader(
+    String header, {
+    String uri = 'https://www.52pojie.cn/',
+  }) async {
+    final cookies = <Cookie>[];
+    for (final raw in header.split(';')) {
+      final part = raw.trim();
+      if (part.isEmpty) continue;
+      final index = part.indexOf('=');
+      if (index <= 0) continue;
+      final name = part.substring(0, index).trim();
+      final value = part.substring(index + 1).trim();
+      if (name.isEmpty || value.isEmpty) continue;
+      try {
+        cookies.add(
+          Cookie(name, value)
+            ..domain = '.52pojie.cn'
+            ..path = '/',
+        );
+      } catch (_) {
+        // 跳过非法项：一条坏 cookie 不该让整次登录失败。
+      }
+    }
+    if (cookies.isEmpty) return;
+    await _jar.saveFromResponse(Uri.parse(uri), cookies);
+  }
+
   /// 给图片请求用的 Referer 头，附带当前 cookie（附件需要登录态才可下载）。
   Future<Map<String, String>> headersFor(String url) async {
     final cookies = await _jar.loadForRequest(Uri.parse(url));
