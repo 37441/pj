@@ -1,0 +1,31 @@
+# 分析器配置。CI 会跑 `flutter analyze`，因此这里的规则必须能零告警通过。
+analyzer:
+  exclude:
+    - build/**
+    - android/**
+    - ios/**
+    - web/**
+    - windows/**
+    - macos/**
+    - linux/**
+    - test/fixtures/**
+  errors:
+    # 未使用的 import / 变量在 CI 里直接算失败，逼自己写干净。
+    unused_import: error
+    unused_local_variable: error
+    unused_field: error
+    unused_element: warning
+    dead_code: warning
+    invalid_annotation_target: ignore
+
+include: package:flutter_lints/flutter.yaml
+
+linter:
+  rules:
+    avoid_print: true
+    prefer_single_quotes: true
+    prefer_final_locals: false
+    always_use_package_imports: false
+    directives_ordering: false
+    sort_child_properties_last: true
+    use_super_parameters: true

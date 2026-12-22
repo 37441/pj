@@ -1,0 +1,160 @@
+import 'dart:io';
+
+import 'package:cookie_jar/cookie_jar.dart';
+import 'package:dio/dio.dart';
+import 'package:path_provider/path_provider.dart';
+
+/// Cookie 管理。
+///
+/// Discuz 的登录态完全靠 cookie（`htVC_2132_auth` / `htVC_2132_saltkey`），
+/// 必须持久化到磁盘，否则每次冷启动都要重新登录。
+///
+/// 注意：cookie 文件里有 auth token，属于凭据，不要打印到日志。
+class CookieManager {
+  CookieManager._(this._jar);
+
+  final PersistCookieJar _jar;
+
+  /// 初始化持久化 jar。目录取应用支持目录，随应用卸载清除。
+  static Future<CookieManager> create() async {
+    final dir = await getApplicationSupportDirectory();
+    final cookieDir = Directory('${dir.path}/cookies');
+    if (!cookieDir.existsSync()) {
+      cookieDir.createSync(recursive: true);
+    }
+    final jar = PersistCookieJar(
+      ignoreExpires: false,
+      storage: FileStorage(cookieDir.path),
+    );
+    await jar.forceInit();
+    return CookieManager._(jar);
+  }
+
+  /// 把 cookie 拦截器装到 Dio 上。
+  void attach(Dio dio) {
+    dio.interceptors.add(ForumCookieInterceptor(_jar));
+  }
+
+  /// 当前是否有登录 cookie（不校验有效性，只看有没有）。
+  Future<bool> hasAuthCookie() async {
+    final cookies = await _jar.loadForRequest(Uri.parse('https://www.52pojie.cn/'));
+    return cookies.any((c) => c.name.endsWith('_auth') && c.value.isNotEmpty);
+  }
+
+  /// 退出登录：清空全部 cookie。
+  Future<void> clear() async {
+    await _jar.deleteAll();
+  }
+
+  /// 给图片请求用的 Referer 头，附带当前 cookie（附件需要登录态才可下载）。
+  Future<Map<String, String>> headersFor(String url) async {
+    final cookies = await _jar.loadForRequest(Uri.parse(url));
+    if (cookies.isEmpty) return const {};
+    return {
+      'Cookie': cookies.map((c) => '${c.name}=${c.value}').join('; '),
+    };
+  }
+}
+
+/// Cookie 读写拦截器。
+///
+/// 自己实现而不用 `dio_cookie_manager`：那个包只支持内存 jar，
+/// 我们要的是落盘持久化（[PersistCookieJar]）。
+class ForumCookieInterceptor extends Interceptor {
+  ForumCookieInterceptor(this._jar);
+
+  final PersistCookieJar _jar;
+
+  @override
+  void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
+    _jar.loadForRequest(options.uri).then((cookies) {
+      if (cookies.isNotEmpty) {
+        options.headers['Cookie'] = cookies.map((c) => '${c.name}=${c.value}').join('; ');
+      }
+      handler.next(options);
+    }).catchError((Object error, StackTrace stack) {
+      // cookie 读取失败不应阻断请求，匿名访问绝大多数页面也能用。
+      handler.next(options);
+    });
+  }
+
+  @override
+  void onResponse(Response<dynamic> response, ResponseInterceptorHandler handler) {
+    final raw = response.headers['set-cookie'];
+    if (raw == null || raw.isEmpty) {
+      handler.next(response);
+      return;
+    }
+    final cookies = raw.map((value) => _parseSetCookie(value, response.requestOptions.uri)).toList();
+    _jar
+        .saveFromResponse(response.requestOptions.uri, cookies)
+        .then((_) => handler.next(response))
+        .catchError((Object error, StackTrace stack) => handler.next(response));
+  }
+
+  static Cookie _parseSetCookie(String raw, Uri uri) {
+    final parts = raw.split(';');
+    final pair = parts.first;
+    final eq = pair.indexOf('=');
+    final name = eq < 0 ? pair.trim() : pair.substring(0, eq).trim();
+    final value = eq < 0 ? '' : pair.substring(eq + 1).trim();
+    final cookie = Cookie(name, value);
+
+    for (final attribute in parts.skip(1)) {
+      final trimmed = attribute.trim();
+      final index = trimmed.indexOf('=');
+      final key = (index < 0 ? trimmed : trimmed.substring(0, index)).toLowerCase();
+      final attrValue = index < 0 ? '' : trimmed.substring(index + 1).trim();
+      switch (key) {
+        case 'path':
+          cookie.path = attrValue.isEmpty ? '/' : attrValue;
+        case 'domain':
+          cookie.domain = attrValue;
+        case 'expires':
+          final parsed = _parseCookieDate(attrValue);
+          if (parsed != null) cookie.expires = parsed;
+        case 'max-age':
+          final seconds = int.tryParse(attrValue);
+          if (seconds != null) {
+            cookie.expires = DateTime.now().add(Duration(seconds: seconds));
+          }
+        case 'secure':
+          cookie.secure = true;
+        case 'httponly':
+          cookie.httpOnly = true;
+      }
+    }
+    if ((cookie.path ?? '').isEmpty) cookie.path = '/';
+    // 站点 cookie 没写 domain 时按当前主机处理，避免 cookie 被丢弃。
+    if ((cookie.domain ?? '').isEmpty) cookie.domain = uri.host;
+    return cookie;
+  }
+
+  /// RFC 6265 的 cookie 日期：`Wed, 20-Jan-2027 05:50:02 GMT`。
+  static DateTime? _parseCookieDate(String value) {
+    final match = RegExp(
+      r'(\d{1,2})[-\s]([A-Za-z]{3})[-\s](\d{2,4})\s+(\d{2}):(\d{2}):(\d{2})',
+    ).firstMatch(value);
+    if (match == null) return null;
+    const months = {
+      'jan': 1, 'feb': 2, 'mar': 3, 'apr': 4, 'may': 5, 'jun': 6,
+      'jul': 7, 'aug': 8, 'sep': 9, 'oct': 10, 'nov': 11, 'dec': 12,
+    };
+    final month = months[match.group(2)!.toLowerCase()];
+    if (month == null) return null;
+    var year = int.tryParse(match.group(3)!) ?? 0;
+    if (year < 100) year += 2000;
+    try {
+      return DateTime.utc(
+        year,
+        month,
+        int.parse(match.group(1)!),
+        int.parse(match.group(4)!),
+        int.parse(match.group(5)!),
+        int.parse(match.group(6)!),
+      );
+    } on ArgumentError {
+      return null;
+    }
+  }
+}

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="512"
+    android:viewportHeight="512">
+
+    <!-- 白色终端窗口 -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M136,152 H376 A24,24 0 0 1,400 176 V336 A24,24 0 0 1,376 360 H136 A24,24 0 0 1,112 336 V176 A24,24 0 0 1,136 152 Z" />
+
+    <!-- 顶部标题条 -->
+    <path
+        android:fillColor="#FF1D6FD6"
+        android:pathData="M112,200 H400 V228 H112 Z" />
+
+    <!-- > 提示符 -->
+    <path
+        android:strokeColor="#FF1D6FD6"
+        android:strokeWidth="28"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M188,244 L236,288 L188,332" />
+
+    <!-- 下划线 -->
+    <path
+        android:strokeColor="#FF1D6FD6"
+        android:strokeWidth="28"
+        android:strokeLineCap="round"
+        android:pathData="M276,332 H344" />
+</vector>

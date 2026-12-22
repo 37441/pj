@@ -1,0 +1,303 @@
+import '../../core/config/app_config.dart';
+import '../../core/logging/app_logger.dart';
+import '../../core/network/api_exception.dart';
+import '../../core/network/cookie_manager.dart';
+import '../../core/network/forum_http_client.dart';
+import '../../core/utils/gbk_text.dart';
+import '../../core/utils/url_utils.dart';
+import '../models/models.dart';
+import '../parsers/account_parser.dart';
+import '../parsers/forum_index_parser.dart';
+import '../parsers/portal_parser.dart';
+import '../parsers/ranklist_parser.dart';
+import '../parsers/thread_detail_parser.dart';
+import '../parsers/thread_list_parser.dart';
+
+/// 论坛业务接口。
+///
+/// 每个方法 = 一次页面抓取 + 一次解析。没有 JSON API，全部靠 HTML。
+/// 错误一律抛 [ApiException]，由 UI 层统一展示。
+class ForumApi {
+  ForumApi({required ForumHttpClient client, required CookieManager cookies})
+      : _client = client,
+        _cookies = cookies;
+
+  final ForumHttpClient _client;
+  final CookieManager _cookies;
+
+  /// 解析结果为空时的统一处理：带上页面片段落日志，再抛解析异常。
+  ///
+  /// 这类问题在用户侧只表现为「空白页」，没有页面片段就完全无法判断
+  /// 是站点改版、WAF 拦截还是登录态失效。
+  Never _parseFailed(String what, String url, String html) {
+    AppLog.e(
+      'parse',
+      '$what 解析为空',
+      details: '$url · ${AppLogger.snippet(html)}',
+    );
+    throw ApiException('$what解析为空，站点结构可能已变更', kind: ApiErrorKind.parse);
+  }
+
+  // -------------------------------------------------------------------------
+  // 首页 / 版块
+  // -------------------------------------------------------------------------
+
+  /// 首页版块索引（`forum.php`）。
+  Future<List<ForumGroup>> fetchForumIndex() async {
+    final response = await _client.get('/forum.php');
+    final groups = ForumIndexParser.parse(response.text);
+    if (groups.isEmpty) {
+      _parseFailed('首页版块列表', response.finalUrl ?? '/forum.php', response.text);
+    }
+    return groups;
+  }
+
+  /// 门户首页（`portal.php`）。
+  Future<List<PortalBlock>> fetchPortal() async {
+    final response = await _client.get('/portal.php');
+    return PortalParser.parse(response.text);
+  }
+
+  /// 版块主题列表。
+  Future<ThreadListResult> fetchThreads({
+    required int fid,
+    int page = 1,
+  }) async {
+    final response = await _client.get(
+      '/forum.php',
+      query: {'mod': 'forumdisplay', 'fid': '$fid', 'page': '$page'},
+      referer: '${AppConfig.baseUrl}/forum-$fid-1.html',
+    );
+    final result = ThreadListParser.parse(response.text);
+    if (result.threads.isEmpty && result.page.total <= 1) {
+      // 版块可能是空版或需要权限，返回空列表而不是抛错。
+      return result;
+    }
+    return result;
+  }
+
+  /// 导读：最新发表 / 最新回复 / 热门。
+  Future<ThreadListResult> fetchGuide({GuideView view = GuideView.newThread, int page = 1}) async {
+    final response = await _client.get(
+      '/forum.php',
+      query: {
+        'mod': 'guide',
+        'view': view.queryValue,
+        if (page > 1) 'page': '$page',
+      },
+    );
+    return ThreadListParser.parse(response.text);
+  }
+
+  // -------------------------------------------------------------------------
+  // 帖子
+  // -------------------------------------------------------------------------
+
+  /// 帖子详情。
+  Future<ThreadDetail> fetchThread({required int tid, int page = 1}) async {
+    final response = await _client.get(
+      UrlUtils.threadUrl(tid, page: page),
+      referer: AppConfig.baseUrl,
+    );
+    final detail = ThreadDetailParser.parse(response.text, fallbackTid: tid);
+    if (detail.posts.isEmpty) {
+      _parseFailed('帖子 $tid 内容', response.finalUrl ?? '', response.text);
+    }
+    return detail;
+  }
+
+  // -------------------------------------------------------------------------
+  // 排行榜
+  // -------------------------------------------------------------------------
+
+  /// 排行榜。[query] 是 `misc.php?mod=ranklist` 后面的参数串，
+  /// 例如 `type=thread&view=replies&orderby=thisweek`。
+  Future<RankResult> fetchRanklist({String query = 'type=thread&view=replies&orderby=thisweek'}) async {
+    final response = await _client.get('/misc.php?mod=ranklist&$query');
+    final result = RanklistParser.parse(response.text);
+    if (result.entries.isEmpty) {
+      _parseFailed('排行榜', response.finalUrl ?? '', response.text);
+    }
+    return result;
+  }
+
+  // -------------------------------------------------------------------------
+  // 账号
+  // -------------------------------------------------------------------------
+
+  /// 读取当前登录态（抓一次首页即可，游客也能抓）。
+  Future<SessionInfo> fetchSession() async {
+    final response = await _client.get('/forum.php');
+    final session = AccountParser.parseSession(response.text);
+    if (!session.isLoggedIn) {
+      // cookie 里可能有 auth 但已过期，这里以页面为准。
+      return SessionInfo.anonymous;
+    }
+    return session;
+  }
+
+  /// 打开登录页，拿 action / formhash / 是否需要验证码。
+  Future<LoginForm> fetchLoginForm() async {
+    final response = await _client.get(
+      '/member.php',
+      query: {'mod': 'logging', 'action': 'login'},
+      referer: AppConfig.baseUrl,
+    );
+    final form = AccountParser.parseLoginForm(response.text);
+    if (form == null) {
+      _parseFailed('登录页表单', response.finalUrl ?? '', response.text);
+    }
+    return form;
+  }
+
+  /// 提交登录。
+  Future<LoginResult> login({
+    required LoginForm form,
+    required String username,
+    required String password,
+    String? seccode,
+    String? questionId,
+    String? answer,
+  }) async {
+    final fields = <String, String>{
+      'formhash': form.formhash,
+      'referer': form.referer ?? AppConfig.baseUrl,
+      'username': username,
+      'password': password,
+      'questionid': questionId ?? '0',
+      'answer': answer ?? '',
+      'cookietime': '7776000',
+      'loginsubmit': 'true',
+    };
+    if (seccode != null && seccode.isNotEmpty && form.seccodeHash != null) {
+      fields['seccodehash'] = form.seccodeHash!;
+      fields['seccodeverify'] = seccode;
+      fields['seccodemodid'] = 'member::logging';
+    }
+
+    final response = await _client.postForm(
+      form.action,
+      fields: fields,
+      referer: AppConfig.baseUrl,
+    );
+
+    final result = AccountParser.parseLoginResult(
+      response.text,
+      statusCode: response.statusCode,
+      location: response.headers['location'],
+    );
+
+    // 302 之外的情况：再抓一次首页确认。
+    if (result.success) {
+      final session = await fetchSession();
+      if (!session.isLoggedIn) {
+        return const LoginResult(success: false, message: '登录未生效，请检查账号密码');
+      }
+    }
+    return result;
+  }
+
+  /// 退出登录。
+  Future<void> logout() async {
+    try {
+      final session = await fetchSession();
+      final formhash = session.formhash;
+      if (formhash != null && formhash.isNotEmpty) {
+        await _client.get(
+          '/member.php',
+          query: {'mod': 'logging', 'action': 'logout', 'formhash': formhash},
+        );
+      }
+    } on ApiException {
+      // 站点异常也要清本地 cookie。
+    } finally {
+      await _cookies.clear();
+    }
+  }
+
+  /// 用户主页。
+  Future<UserProfile> fetchUserProfile(int uid) async {
+    final response = await _client.get(
+      '/home.php',
+      query: {'mod': 'space', 'uid': '$uid'},
+      referer: AppConfig.baseUrl,
+    );
+    final profile = AccountParser.parseUserProfile(response.text, uid: uid);
+    if (profile == null) {
+      throw const ApiException('无法读取用户资料（可能被站点限制）', kind: ApiErrorKind.forumMessage);
+    }
+    return profile;
+  }
+
+  // -------------------------------------------------------------------------
+  // 搜索
+  // -------------------------------------------------------------------------
+
+  /// 搜索主题。
+  ///
+  /// 52pojie 的搜索对游客不开放：游客请求 `search.php` 会被 302 到 bing，
+  /// 登录用户才有结果页。所以这里明确抛 unauthorized，让 UI 提示去登录。
+  Future<ThreadListResult> search({required String keyword, int page = 1}) async {
+    final trimmed = keyword.trim();
+    if (trimmed.isEmpty) {
+      return const ThreadListResult(threads: [], page: PageInfo());
+    }
+    final clipped = trimmed.length > AppConfig.maxSearchLength
+        ? trimmed.substring(0, AppConfig.maxSearchLength)
+        : trimmed;
+
+    final session = await fetchSession();
+    if (!session.isLoggedIn) {
+      throw const ApiException(
+        '吾爱破解的搜索仅对登录用户开放',
+        kind: ApiErrorKind.unauthorized,
+        forumMessage: '请先登录后再搜索',
+      );
+    }
+
+    // 搜索必须先 POST 一次建立搜索状态，Discuz 才会返回结果页。
+    final formResponse = await _client.get('/search.php', query: {'mod': 'forum'});
+    final formhash = AccountParser.parseFormhash(formResponse.text) ?? session.formhash ?? '';
+
+    final response = await _client.postForm(
+      '/search.php?searchsubmit=yes',
+      fields: {
+        'mod': 'forum',
+        'srchtxt': clipped,
+        'formhash': formhash,
+        'searchsubmit': 'yes',
+      },
+      referer: '${AppConfig.baseUrl}/search.php?mod=forum',
+    );
+
+    if (response.statusCode >= 300 && response.statusCode < 400) {
+      throw const ApiException('搜索被重定向，可能需要重新登录', kind: ApiErrorKind.unauthorized);
+    }
+
+    final result = ThreadListParser.parse(response.text);
+    return ThreadListResult(threads: result.threads, page: PageInfo(current: page, total: 1));
+  }
+
+  /// 下载附件/图片的原始字节（带登录 cookie 与 Referer）。
+  Future<ForumResponse> download(String url) {
+    return _client.get(url, isAttachment: true);
+  }
+
+  /// 站内相对链接 → 绝对链接，供 UI 使用。
+  String absoluteUrl(String url) => UrlUtils.absolute(url, base: AppConfig.baseUrl) ?? url;
+
+  /// 用于构造 GBK 查询串（搜索、跳转）。
+  String gbkQuery(String text) => GbkText.encodeQueryComponent(text);
+}
+
+/// 导读视图。
+enum GuideView {
+  newThread('newthread', '最新发表'),
+  newReply('newreply', '最新回复'),
+  hot('hot', '热门');
+
+  const GuideView(this.queryValue, this.label);
+
+  final String queryValue;
+  final String label;
+}

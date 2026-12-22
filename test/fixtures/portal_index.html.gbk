@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="gbk" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="renderer" content="webkit" />
+<meta http-equiv="X-UA-Compatible" content="IE=edge" />
+<title>吾爱破解门户 - 52pojie.cn </title>
+<link href="https://www.52pojie.cn/portal.php" rel="canonical" />
+<link rel="preconnect" href="https://static.52pojie.cn" crossorigin>
+<link rel="preconnect" href="https://avatar.52pojie.cn">
+<link rel="preconnect" href="https://attach.52pojie.cn">
+<meta name="keywords" content="吾爱破解论坛门户" />
+<meta name="description" content="吾爱破解论坛门户，汇聚吾爱破解论坛论坛最热主题，聚焦软件安全、编程开发等技术领域，打造技术爱好者交流学习的精选平台。 " />
+<meta name="generator" content="Discuz!" />
+<meta name="MSSmartTagsPreventParsing" content="True" />
+<meta http-equiv="MSThemeCompatible" content="Yes" />
+<base href="https://www.52pojie.cn/" />
+<link rel="mask-icon" href="/favicon.svg">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="apple-touch-icon" size="180x180" href="apple-touch-icon.png">
+<link rel="apple-touch-icon" size="167x167" href="apple-touch-icon-167x167.png">
+<link rel="apple-touch-icon" size="152x152" href="apple-touch-icon-152x152.png"><link rel="stylesheet" type="text/css" href="https://static.52pojie.cn/cache/style_1_common.css?uO3" /><link rel="stylesheet" id="css_extstyle" type="text/css" href="./template/default/style/t5/style.css" /><script type="text/javascript">var STYLEID = '1', STATICURL = 'https://static.52pojie.cn/static/', IMGDIR = 'https://static.52pojie.cn/static/image/common', VERHASH = 'uO3', charset = 'gbk', discuz_uid = '0', cookiepre = 'htVC_2132_', cookiedomain = '', cookiepath = '/', showusercard = '0', attackevasive = '0', disallowfloat = 'login|newthread', creditnotice = '1|威望|点,2|吾爱币|CB,3|贡献值|点,4|悬赏值|点,5|采纳率|%,6|热心值|点,8|违规|次', defaultstyle = './template/default/style/t5', REPORTURL = 'aHR0cHM6Ly93d3cuNTJwb2ppZS5jbi9wb3J0YWwucGhw', SITEURL = 'https://www.52pojie.cn/', JSPATH = 'https://static.52pojie.cn/cache/', CSSPATH = 'https://static.52pojie.cn/cache/style_', DYNAMICURL = '';</script>
+<script src="https://static.52pojie.cn/cache/common.js?uO3" type="text/javascript"></script>
+<meta name="application-name" content="吾爱破解 - 52pojie.cn" />
+<meta name="msapplication-tooltip" content="吾爱破解 - 52pojie.cn" />
+<meta name="msapplication-task" content="name=门户;action-uri=https://www.52pojie.cn/portal.php;icon-uri=https://static.52pojie.cn/static/image/common/portal.ico" />
+<meta name="msapplication-task" content="name=网站;action-uri=https://www.52pojie.cn/forum.php;icon-uri=https://static.52pojie.cn/static/image/common/bbs.ico" />
+
+<link rel="stylesheet" id="css_responsive" type="text/css" href='https://static.52pojie.cn/cache/style_1_responsive.css?uO3' />
+<script src="https://static.52pojie.cn/cache/portal.js?uO3" type="text/javascript"></script>
+</head>
+
+<body id="nv_portal" class="pg_index" onkeydown="if(event.keyCode==27) return false;">
+<div id="append_parent"></div><div id="ajaxwaitid"></div>
+<div id="toptb" class="cl">
+<div class="wp">
+<div class="z"><a href="https://space.bilibili.com/544451485" target="_blank"  rel="nofollow">官方bilibili</a><a href="thread-582852-1-1.html" target="_blank"  style="color: red">Windows破解入门</a><a href="thread-408645-1-1.html" target="_blank"  style="color: red">Android逆向入门</a></div>
+<div class="y">
+<a id="switchblind" href="javascript:;" onclick="toggleBlind(this)" title="开启辅助访问" class="switchblind"></a>
+<a href="thread-2117334-1-1.html" title="修复各种访问不了论坛、访问论坛异常、验证码异常等各种问题的大杀器！" target="_blank" >【网络诊断修复工具】</a></div>
+</div>
+</div>
+
+<div id="qmenu_menu" class="p_pop blk" style="display: none;">
+<div class="ptm pbw hm">
+请 <a href="javascript:;" class="xi2" onclick="lsSubmit()"><strong>登录</strong></a> 后使用快捷导航<br />没有帐号？<a href="member.php?mod=52register" class="xi2 xw1">注册[Register] </a>
+</div>
+<div id="fjump_menu" class="btda"></div></div><div id="hd">
+<div class="wp">
+<div class="hdc cl"><h2><a href="./" title="吾爱破解 - 52pojie.cn"><img src="https://static.52pojie.cn/static/image/common/logo.png" alt="吾爱破解 - 52pojie.cn" border="0" /></a></h2><script src="https://static.52pojie.cn/cache/logging.js?uO3" type="text/javascript"></script>
+<form method="post" autocomplete="off" id="lsform" action="member.php?mod=logging&amp;action=login&amp;loginsubmit=yes&amp;infloat=yes&amp;lssubmit=yes" onsubmit="return lsSubmit();">
+<div class="fastlg cl">
+<span id="return_ls" style="display:none"></span>
+<div class="y pns">
+<table cellspacing="0" cellpadding="0">
+<tr>
+<td><label for="ls_username">帐号</label></td>
+<td><input type="text" name="username" id="ls_username" class="px vm xg1"  value="用户名/Email" onfocus="if(this.value == '用户名/Email'){this.value = '';this.className = 'px vm';}" onblur="if(this.value == ''){this.value = '用户名/Email';this.className = 'px vm xg1';}" tabindex="901" /></td>
+<td class="fastlg_l"><label for="ls_cookietime"><input type="checkbox" name="cookietime" id="ls_cookietime" class="pc" value="7776000" tabindex="903" checked/>自动登录</label></td>
+<td>&nbsp;<a href="javascript:;" onclick="showWindow('login', 'member.php?mod=logging&action=login&viewlostpw=1')">找回密码</a></td>
+</tr>
+<tr>
+<td><label for="ls_password">密码</label></td>
+<td><input type="password" name="password" id="ls_password" class="px vm" autocomplete="off" tabindex="902" /></td>
+<td class="fastlg_l"><button type="submit" class="pn vm" tabindex="904" style="width: 75px;"><em>登录</em></button></td>
+<td>&nbsp;<a href="member.php?mod=52register" class="xi2 xw1">注册[Register] </a></td>
+</tr>
+</table>
+<input type="hidden" name="quickforward" value="yes" />
+<input type="hidden" name="handlekey" value="ls" />
+</div>
+
+<div class="fastlg_fm y" style="margin-right: 10px; padding-right: 10px">
+<p><a href="https://www.52pojie.cn/connect.php?mod=login&op=init&referer=index.php&statfrom=login_simple"><img src="https://static.52pojie.cn/static/image/common/qq_login.gif" class="vm" alt="QQ登录" /></a></p>
+<p class="hm xg1" style="padding-top: 2px;">只需一步，快速开始</p>
+</div>
+</div>
+</form>
+</div>
+
+<div id="nv">
+<a href="javascript:;" id="qmenu" onmouseover="delayShow(this, function () {showMenu({'ctrlid':'qmenu','pos':'34!','ctrlclass':'a','duration':2});showForummenu(0);})">快捷导航</a>
+<ul><li class="a" id="mn_portal" ><a href="portal.php" hidefocus="true" title="吾爱破解门户"  >门户<span>吾爱破解门户</span></a></li><li id="mn_forum" ><a href="/" hidefocus="true" title="吾爱破解论坛"  >网站<span>吾爱破解论坛</span></a></li><li id="mn_Na063" onmouseover="showMenu({'ctrlid':this.id,'ctrlclass':'hover','duration':2})"><a href="forum.php?mod=guide&view=newthread" hidefocus="true" title="吾爱破解论坛新帖导读"   style="color: yellow">新帖<span>吾爱破解论坛新帖导读</span></a></li><li id="mn_forum_11" ><a href="forum.php?mod=collection" hidefocus="true" title="吾爱破解文章专辑列表"  >专辑<span>吾爱破解文章专辑列表</span></a></li><li id="mn_N12a7" ><a href="misc.php?mod=ranklist" hidefocus="true" title="吾爱破解排行榜"  >排行榜<span>吾爱破解排行榜</span></a></li><li id="mn_N05be" ><a href="thread-143136-1-1.html" hidefocus="true" title="吾爱破解论坛总版规" target="_blank"  >总版规<span>吾爱破解论坛总版规</span></a></li><li id="mn_Na678" onmouseover="showMenu({'ctrlid':this.id,'ctrlclass':'hover','duration':2})"><a href="https://down.52pojie.cn" hidefocus="true" title="爱盘，在线破解工具包，实时提供最新逆向资源！" target="_blank"   style="font-weight: bold;color: yellow">爱盘<span>爱盘，在线破解工具包，实时提供最新逆向资源！</span></a></li><li id="mn_N0a2c" ><a href="misc.php?mod=faq" hidefocus="true" title="吾爱破解论坛常见问题解答中心"  >帮助<span>吾爱破解论坛常见问题解答中心</span></a></li></ul>
+<a id="pjf_nw" class="pjf-mh" href="javascript:;" title="关注微信" data-qr="https://attach.52pojie.cn/weixin.jpg" data-t="关注官方微信：吾爱破解论坛" data-id="pojie_52" data-il="微信号:" data-cb="复制" data-ok="已复制" data-p="获取论坛最新信息，支持一键签到！"><em class="pjf-i pjf-i-wx"></em>关注微信</a></div>
+<ul class="p_pop h_pop" id="mn_Na063_menu" style="display: none"><li><a href="home.php?mod=follow&view=follow" hidefocus="true" target="_blank"  style="color: red">关注人的新帖</a></li><li><a href="forum.php?mod=guide&view=tech" hidefocus="true" target="_blank"  style="color: blue">技术新帖合集</a></li><li><a href="forum.php?mod=guide&view=soft" hidefocus="true" target="_blank"  style="color: green">最新软件合集</a></li><li><a href="forum.php?mod=forumdisplay&fid=2&filter=author&orderby=dateline" hidefocus="true" target="_blank" >原创发布新贴</a></li><li><a href="forum.php?mod=forumdisplay&fid=5&filter=author&orderby=dateline" hidefocus="true" target="_blank" >脱壳破解新帖</a></li><li><a href="forum.php?mod=forumdisplay&fid=65&filter=author&orderby=dateline" hidefocus="true" target="_blank" >移动安全新帖</a></li><li><a href="forum.php?mod=forumdisplay&fid=32&filter=author&orderby=dateline" hidefocus="true" target="_blank" >病毒分析新帖</a></li><li><a href="forum.php?mod=forumdisplay&fid=59&filter=author&orderby=dateline" hidefocus="true" target="_blank" >软件调试新贴</a></li><li><a href="forum.php?mod=forumdisplay&fid=6&filter=author&orderby=dateline" hidefocus="true" target="_blank" >动画发布新帖</a></li><li><a href="forum.php?mod=forumdisplay&fid=24&filter=author&orderby=dateline" hidefocus="true" target="_blank" >编程语言新帖</a></li></ul><ul class="p_pop h_pop" id="mn_home_4_menu" style="display: none"><li><a href="home.php?mod=spacecp&ac=invite" hidefocus="true" title="通过购买邀请码邀请好友注册论坛"  style="font-weight: bold;color: red">邀请好友注册</a></li></ul><div class="p_pop h_pop" id="mn_userapp_menu" style="display: none"></div><ul class="p_pop h_pop" id="mn_Na678_menu" style="display: none"><li><a href="https://down.52pojie.cn/Tools/" hidefocus="true" target="_blank" >Tools</a></li><li><a href="https://down.52pojie.cn/Logo/" hidefocus="true" target="_blank" >吾爱破解Logo</a></li><li><a href="https://down.52pojie.cn/Logo/Wallpaper/" hidefocus="true" target="_blank" >吾爱破解桌面壁纸</a></li><li><a href="https://down.52pojie.cn/%E5%90%BE%E7%88%B1%E7%A0%B4%E8%A7%A3%E8%A7%86%E9%A2%91%E6%95%99%E7%A8%8B/" hidefocus="true" target="_blank" >吾爱破解视频教程</a></li><li><a href="https://down.52pojie.cn/%E5%90%BE%E7%88%B1%E7%A0%B4%E8%A7%A3%E8%AE%BA%E5%9D%9B%E7%B2%BE%E5%8D%8E%E9%9B%86/" hidefocus="true" target="_blank" >吾爱破解论坛精华集</a></li><li><a href="https://down.52pojie.cn/Tools/Debuggers/" hidefocus="true" target="_blank" >吾爱破解专用版Ollydbg</a></li></ul><ul class="p_pop h_pop" id="mn_Ndb2c_menu" style="display: none"><li><a href="forum.php?mod=forumdisplay&fid=15&filter=typeid&typeid=182&orderby=dateline" hidefocus="true" >处理举报贴</a></li><li><a href="forum.php?mod=forumdisplay&fid=72&filter=author&orderby=dateline" hidefocus="true" >处理站务贴</a></li><li><a href="forum.php?mod=forumdisplay&fid=66&filter=author&orderby=dateline" hidefocus="true" >处理福利贴</a></li><li><a href="forum.php?mod=forumdisplay&fid=10&filter=author&orderby=dateline" hidefocus="true" >处理水区贴</a></li><li><a href="forum-23-1.html" hidefocus="true" >办公区</a></li><li><a href="forum-34-1.html" hidefocus="true" >证据区</a></li></ul><div id="mu" class="cl">
+</div><div id="scbar" class="cl">
+<form id="scbar_form" method="post" autocomplete="off" onsubmit="searchFocus($('scbar_txt'))" action="search.php?searchsubmit=yes" target="_blank">
+<input type="hidden" name="mod" id="scbar_mod" value="search" />
+<input type="hidden" name="srchtype" value="title" />
+<input type="hidden" name="srhfid" value="0" />
+<input type="hidden" name="srhlocality" value="portal::index" />
+<table cellspacing="0" cellpadding="0">
+<tr>
+<td class="scbar_icon_td"></td>
+<td class="scbar_txt_td"><input type="text" name="srchtxt" id="scbar_txt" autocomplete="off" x-webkit-speech speech /></td>
+<td class="scbar_type_td"><a href="javascript:;" id="scbar_type" class="xg1" onclick="showMenu(this.id)" hidefocus="true">搜索</a></td>
+<td class="scbar_btn_td"><button type="submit" name="searchsubmit" id="scbar_btn" sc="1" class="pn pnc" value="true"><strong class="xi2">搜索</strong></button></td>
+<td class="scbar_hot_td">
+<div id="scbar_hot">
+<strong class="xw1">热搜: </strong>
+
+<a href="search.php?mod=forum&amp;srchtxt=ctf&amp;searchsubmit=true&amp;source=hotsearch" target="_blank" class="xi2" sc="1">ctf</a>
+
+
+
+<a href="search.php?mod=forum&amp;srchtxt=%D0%C2%CA%D6&amp;searchsubmit=true&amp;source=hotsearch" target="_blank" class="xi2" sc="1">新手</a>
+
+
+
+<a href="search.php?mod=forum&amp;srchtxt=%CD%D1%BF%C7&amp;searchsubmit=true&amp;source=hotsearch" target="_blank" class="xi2" sc="1">脱壳</a>
+
+
+
+<a href="search.php?mod=forum&amp;srchtxt=%BD%CC%B3%CC&amp;searchsubmit=true&amp;source=hotsearch" target="_blank" class="xi2" sc="1">教程</a>
+
+
+
+<a href="search.php?mod=forum&amp;srchtxt=Crackme&amp;searchsubmit=true&amp;source=hotsearch" target="_blank" class="xi2" sc="1">Crackme</a>
+
+</div>
+</td>
+</tr>
+</table>
+</form>
+</div>
+<ul id="scbar_type_menu" class="p_pop" style="display: none;"><li><a href="javascript:;" rel="user">用户</a></li></ul>
+<script type="text/javascript">
+initSearchmenu('scbar', '');
+</script>
+</div>
+</div>
+
+<link rel="stylesheet" id="pjf_css" href="source/plugin/pojie52_float/static/float.css?v=1.2.2">
+<div id="wp" class="wp">
+
+<style id="diy_style" type="text/css"></style>
+<div class="wp">
+<div id="diy1" class="area"><div id="frameO5ikFr" class="xfs xfs_nbd frame move-span cl frame-1-1-1"><div id="frameO5ikFr_left" class="column frame-1-1-1-l"><div id="frameO5ikFr_left_temp" class="move-span temp"></div><div id="portal_block_78" class="xbs xbs_4 block move-span"><div id="portal_block_78_content" class="dxb_bc"><div class="module cl slidebox">
+<ul class="slideshow"><li style="width: 280px; height: 250px;"><a href="thread-2143599-1-1.html" target="_blank"><img src="https://attach.52pojie.cn/forum/202612/21/001030fg9avvapeaw919gw.png" width="280" height="250" /></a><span class="title">PowerGREP 5.4.1 最新版本汉化</span></li><li style="width: 280px; height: 250px;"><a href="thread-2143597-1-1.html" target="_blank"><img src="https://attach.52pojie.cn/forum/202612/20/233245qwtwl552atwd23zz.png" width="280" height="250" /></a><span class="title">NightLedger v3.2.0｜查看 MacBook 合盖耗</span></li><li style="width: 280px; height: 250px;"><a href="thread-2143594-1-1.html" target="_blank"><img src="https://attach.52pojie.cn/forum/202612/20/221430zttx2von08l8dol2.png" width="280" height="250" /></a><span class="title">Lidless v1.0.1｜让笔记本息屏电脑保持运行</span></li><li style="width: 280px; height: 250px;"><a href="thread-2143586-1-1.html" target="_blank"><img src="https://attach.52pojie.cn/forum/202612/20/215431oo01z11kckfs4hcg.png" width="280" height="250" /></a><span class="title">Global Software Timer v0.5.3｜Windows 软</span></li><li style="width: 280px; height: 250px;"><a href="thread-2143585-1-1.html" target="_blank"><img src="https://attach.52pojie.cn/forum/202612/20/213031vt4tt2gy4gt3m62a.png" width="280" height="250" /></a><span class="title">BrimDeck v1.4.3 | Windows 灵动岛</span></li></ul>
+</div>
+<script type="text/javascript">
+runslideshow();
+</script></div></div><div id="portal_block_84" class="xbs xbs_3 block move-span">
+<DIV class="blocktitle title"><SPAN class=titletext>最新公告</SPAN></DIV><div id="portal_block_84_content" class="dxb_bc"><div class="module cl xl xl1">
+<ul><li><a href="thread-2136784-1-1.html" title="开放注册期间论坛暂停签到、QQ登录绑定、下载附件和默认搜索等多项功能" target="_blank">开放注册期间论坛暂停签到、QQ登录绑定、下</a></li><li><a href="thread-2135597-1-1.html" title="【开放注册公告】吾爱破解论坛2026年11月11日光棍节开放注册公告" target="_blank">【开放注册公告】吾爱破解论坛2026年11月11</a></li><li><a href="thread-2135393-1-1.html" title="【清理未活跃会员】清理2026年暑假开放注册未活跃会员公告" target="_blank">【清理未活跃会员】清理2026年暑假开放注册</a></li><li><a href="thread-2118192-1-1.html" title="开放注册期间论坛暂停签到、QQ登录绑定、下载附件和默认搜索等多项功能" target="_blank">开放注册期间论坛暂停签到、QQ登录绑定、下</a></li><li><a href="thread-2117334-1-1.html" title="吾爱破解论坛网络诊断修复工具 v3.4" target="_blank">吾爱破解论坛网络诊断修复工具 v3.4</a></li><li><a href="thread-2117005-1-1.html" title="【开放注册公告】吾爱破解论坛2026年7月21日暑假开放注册公告" target="_blank">【开放注册公告】吾爱破解论坛2026年7月21</a></li><li><a href="thread-2116376-1-1.html" title="【清理未活跃会员】清理2026年十八周年开放注册未活跃会员公告" target="_blank">【清理未活跃会员】清理2026年十八周年开放</a></li><li><a href="thread-2096249-1-1.html" title="开放注册期间论坛暂停签到、QQ登录绑定、下载附件和默认搜索等多项功能" target="_blank">开放注册期间论坛暂停签到、QQ登录绑定、下</a></li><li><a href="thread-2094972-1-1.html" title="【开放注册公告】吾爱破解论坛2026年3月13日十八周年开放注册公告" target="_blank">【开放注册公告】吾爱破解论坛2026年3月13</a></li><li><a href="thread-2094665-1-1.html" title="【清理未活跃会员】清理2025年光棍节开放注册未活跃会员公告" target="_blank">【清理未活跃会员】清理2025年光棍节开放注</a></li></ul>
+</div></div></div><div id="portal_block_94" class="xbs xbs_4 block move-span">
+<DIV class="blocktitle title"><SPAN class=titletext>吾爱周年</SPAN></DIV><div id="portal_block_94_content" class="dxb_bc"><div class="module cl xl xl1">
+<ul><li><a href="thread-2098000-1-1.html" title="为什么我下载的精华合辑打不开呢" target="_blank">为什么我下载的精华合辑打不开呢</a></li><li><a href="thread-2097399-1-1.html" title="吾爱破解论坛精华集2025" target="_blank">吾爱破解论坛精华集2025</a></li><li><a href="thread-2002024-1-1.html" title="吾爱破解论坛精华集2024" target="_blank">吾爱破解论坛精华集2024</a></li><li><a href="thread-1883145-1-1.html" title="吾爱破解论坛精华集2023" target="_blank">吾爱破解论坛精华集2023</a></li></ul>
+</div></div></div></div><div id="frameO5ikFr_center" class="column frame-1-1-1-c"><div id="frameO5ikFr_center_temp" class="move-span temp"></div><div id="portal_block_85" class="xbs xbs_4 block move-span">
+<DIV class="blocktitle title"><SPAN class=titletext>精彩吾爱</SPAN></DIV><div id="portal_block_85_content" class="dxb_bc"><div class="module cl xld"><dl class="cl">
+	<dt><a href="thread-69716-1-1.html" title="如何快速判断一个文件是否为病毒 by 是昔流芳[LSG]" target="_blank">如何快速判断一个文件是否为病毒 by 是昔流</a></dt>
+	<dd>
+先说一下写这篇文章的背景和目的。现在吾爱的『原创发布区』和『精品软件区』人气很旺，发布的软件非常多。但也有一些小人，在发
+</dd>
+</dl><dl class="cl">
+	<dt><a href="thread-349073-1-1.html" title="吾爱破解论坛官方入门教学培训第一期开始啦" target="_blank">吾爱破解论坛官方入门教学培训第一期开始啦</a></dt>
+	<dd>吾爱破解论坛官方入门教学培训第一期开始报名啦，本次活动由论坛各位技术版主和论坛大
+</dd>
+</dl><dl class="cl">
+	<dt><a href="thread-582852-1-1.html" title="零基础新手破解学习指导教程" target="_blank">零基础新手破解学习指导教程</a></dt>
+	<dd>吾爱破解论坛官方入门培训:http://www.52pojie.cn/thread-349073-1-1.html
+整理一些
+</dd>
+</dl><dl class="cl">
+	<dt><a href="thread-811805-1-1.html" title="【爱盘】3.0 在线破解工具包正式发布！" target="_blank">【爱盘】3.0 在线破解工具包正式发布！</a></dt>
+	<dd>【爱盘】3.0 在线破解工具包正式发布！
+
+[md]#https://down.52pojie.cn
+
+## 介绍
+</dd>
+</dl><dl class="cl">
+	<dt><a href="thread-555215-1-1.html" title="梁景祯，警察在找你！Ban：huitailang【多次注册马甲发布软件捆绑木马】" target="_blank">梁景祯，警察在找你！Ban：huitailang【多</a></dt>
+	<dd>
+Ban：huitailang【多次注册马甲发布软件捆绑木马】
+
+此人最早可以追溯到2015年4月的大号418500646发布软件被发现捆绑木马封号
+</dd>
+</dl><dl class="cl">
+	<dt><a href="thread-23316-1-1.html" title="羔羊带你走出迷茫，0蛋也能学破解! [图片已经更新]" target="_blank">羔羊带你走出迷茫，0蛋也能学破解! [图片已</a></dt>
+	<dd>
+本帖就是解决新手的疑问，让你走出迷茫，让你知道如何学破解。0基础一样能学的很好。
+
+大牛=10%天分+40%耐心（这是帖子写完成
+</dd>
+</dl><dl class="cl">
+	<dt><a href="thread-350397-1-1.html" title="七周年礼物第五弹之一：吾爱破解专用版Olly" target="_blank">七周年礼物第五弹之一：吾爱破解专用版Olly</a></dt>
+	<dd>七周年礼物第五弹之一：吾爱破解专用版Ollydbg【2015年12月14日更新】
+
+一：说明
+</dd>
+</dl></div></div></div></div><div id="frameO5ikFr_right" class="column frame-1-1-1-r"><div id="frameO5ikFr_right_temp" class="move-span temp"></div><div id="portal_block_81" class="xbs xbs_4 block move-span">
+<DIV class="blocktitle title"><SPAN class=titletext>本周热帖</SPAN></DIV><div id="portal_block_81_content" class="dxb_bc"><div class="module cl xld"><dl class="cl">
+	<dt><a href="thread-2143356-1-1.html" title="A4台历生成器V1.0 - 全年导出,一键打印" target="_blank">A4台历生成器V1.0 - 全年导出,一键打印</a></dt>
+	<dd>
+岁末将至，敬颂冬绥。
+值此2027年新年来临之际，谨祝各位52坛友在新的一年里，万事顺
+</dd>
+</dl><dl class="cl">
+	<dt><a href="thread-2142748-1-1.html" title="电视TV软件TVBee助手 v1.0.0" target="_blank">电视TV软件TVBee助手 v1.0.0</a></dt>
+	<dd>
+TVBee助手：一个不到2M的电视装机神器，支持异地远程安装
+分享一款轻量实用的电视装
+</dd>
+</dl><dl class="cl">
+	<dt><a href="thread-2142992-1-1.html" title="视频号下载器V1.03" target="_blank">视频号下载器V1.03</a></dt>
+	<dd>
+[md]# 视频号下载器 V1.03 使用说明
+
+视频号现在能复制链接了，所以制作解析工具
+</dd>
+</dl><dl class="cl">
+	<dt><a href="thread-2142682-1-1.html" title="Everything 1.5.0.1426b 简体中文完全汉化绿色版(高亮搜索关键词)" target="_blank">Everything 1.5.0.1426b 简体中文完全汉化</a></dt>
+	<dd>
+Everything是一款高效实用的系统文件搜索工具，相信大部分坛友都了解everything，以其
+</dd>
+</dl><dl class="cl">
+	<dt><a href="thread-2142773-1-1.html" title="WinRAR 7.30_x64 简体中文汉化正式版" target="_blank">WinRAR 7.30_x64 简体中文汉化正式版</a></dt>
+	<dd>
+WinRAR 压缩文件管理器，知名解压缩软件，装机必备，全球最流行最好用的压缩文件管理
+</dd>
+</dl><dl class="cl">
+	<dt><a href="thread-2142806-1-1.html" title="【2026-12-15更新】【免越狱】iOS任意版本号APP下载v8.5" target="_blank">【2026-12-15更新】【免越狱】iOS任意版本</a></dt>
+	<dd>
+[md]## iOS任意版本号APP下载 v8.5
+
+### 更新日志
+
+#### 版本 8.5（2026-12-15）
+</dd>
+</dl><dl class="cl">
+	<dt><a href="thread-2143148-1-1.html" title="图片PDF扫描件批量矫正倾斜工具" target="_blank">图片PDF扫描件批量矫正倾斜工具</a></dt>
+	<dd>
+https://wwaza.lanzouq.com/iOeNq4k2ukyb 密码:1hw5
+
+图片PDF扫描件批量矫正倾
+</dd>
+</dl><dl class="cl">
+	<dt><a href="thread-2142551-1-1.html" title="C盘清理助手v3" target="_blank">C盘清理助手v3</a></dt>
+	<dd>
+C盘又红了？我写了个工具，直接告诉你“这个能不能删”
+
+
+不知道大家是否也有像我
+</dd>
+</dl><dl class="cl">
+	<dt><a href="thread-2142800-1-1.html" title="电脑接力打印：手机扫码把 PDF / 图片发到电脑打印" target="_blank">电脑接力打印：手机扫码把 PDF / 图片发到</a></dt>
+	<dd>
+平时手机收到 PDF、截图或照片后，如果想用电脑旁边的打印机打印，通常需要先把文件传
+</dd>
+</dl></div></div></div></div></div><div id="framerfM5bR" class="frame move-span cl frame-1"><div id="framerfM5bR_left" class="column frame-1-c"><div id="framerfM5bR_left_temp" class="move-span temp"></div><div id="frameS2TI5h" class="frame move-span cl frame-1-1-1"><div id="frameS2TI5h_left" class="column frame-1-1-1-l"><div id="frameS2TI5h_left_temp" class="move-span temp"></div><div id="portal_block_100" class="xbs xbs_4 block move-span"><div class="blocktitle title"><span class="titletext" style="float:;margin-left:px;font-size:;color: !important;">移动安全</span></div><div id="portal_block_100_content" class="dxb_bc"><div class="module cl xl xl1">
+<ul><li><a href="thread-2135889-1-1.html" title="【系列文章】阿里 sgmian 番外篇:阿里花指令与数据类型规范" target="_blank">【系列文章】阿里 sgmian 番外篇:阿里花指</a></li><li><a href="thread-2122552-1-1.html" title="r0re 自动逆向分析工具实战记录：全通看雪 Android CTF，完整使用指南和源码解析" target="_blank">r0re 自动逆向分析工具实战记录：全通看雪 </a></li><li><a href="thread-2117230-1-1.html" title="从时间片轮转到调用级并发：unidbg 单后端多线程架构重构" target="_blank">从时间片轮转到调用级并发：unidbg 单后端</a></li><li><a href="thread-2115245-1-1.html" title="iOS App的商业级环境检测手段 - 基于某讯A&lt;E Framework 详解" target="_blank">iOS App的商业级环境检测手段 - 基于某讯A</a></li><li><a href="thread-2114213-1-1.html" title="iOS DeviceCheck：苹果设备身份链与黑灰产对抗的攻防博弈" target="_blank">iOS DeviceCheck：苹果设备身份链与黑灰产</a></li><li><a href="thread-2113743-1-1.html" title="领域特定虚拟机DSVM指令完整还原" target="_blank">领域特定虚拟机DSVM指令完整还原</a></li><li><a href="thread-2113640-1-1.html" title="【多栈实战】某黑产软件全链路逆向实录 (下)" target="_blank">【多栈实战】某黑产软件全链路逆向实录 (下</a></li><li><a href="thread-2111432-1-1.html" title="某企业加固dex vmp简单分析" target="_blank">某企业加固dex vmp简单分析</a></li><li><a href="thread-2111373-1-1.html" title="跨进程内存读写的攻防博弈：从内核缺页陷阱到应用层数据溯源" target="_blank">跨进程内存读写的攻防博弈：从内核缺页陷阱</a></li><li><a href="thread-2107426-1-1.html" title="Vibe Coding 从源码阅读到模块开发：基于最新版 Magisk Zygisk，移植实现一个带 We..." target="_blank">Vibe Coding 从源码阅读到模块开发：基于最</a></li><li><a href="thread-2107248-1-1.html" title="[原创]某视频APP七神签名之X-Gorgon生成逻辑逆向分析——古法逆向与AI辅助结合" target="_blank">[原创]某视频APP七神签名之X-Gorgon生成逻</a></li><li><a href="thread-2106751-1-1.html" title="从0到1构建一个Hook工具之Inline Hook篇（五）" target="_blank">从0到1构建一个Hook工具之Inline Hook篇（</a></li><li><a href="thread-2101321-1-1.html" title="Android从ELF-Loader到自定义Linker的实现及原理" target="_blank">Android从ELF-Loader到自定义Linker的实现</a></li><li><a href="thread-2100769-1-1.html" title="【AI辅助】iOS p12证书签名软件的逆向分析 + 证书获取" target="_blank">【AI辅助】iOS p12证书签名软件的逆向分析 </a></li><li><a href="thread-2094408-1-1.html" title="【零基础可复现】2026 春节 Android 中级题（Java→so→unidbg 全流程）" target="_blank">【零基础可复现】2026 春节 Android 中级题</a></li><li><a href="thread-2093062-1-1.html" title="某密企业版加固反调试与VMP分析" target="_blank">某密企业版加固反调试与VMP分析</a></li><li><a href="thread-2086038-1-1.html" title="[原创] 从零开始绕过 DexProtector 加固的 Frida 检测（二）-app更新后的检测快速处理" target="_blank">[原创] 从零开始绕过 DexProtector 加固的 </a></li><li><a href="thread-2080428-1-1.html" title="某短视频指纹和纯算 sig3 逆向分析" target="_blank">某短视频指纹和纯算 sig3 逆向分析</a></li><li><a href="thread-2078117-1-1.html" title="某应用AntiToken算法分析" target="_blank">某应用AntiToken算法分析</a></li><li><a href="thread-2074694-1-1.html" title="他x星qiu算法分析" target="_blank">他x星qiu算法分析</a></li><li><a href="thread-2074484-1-1.html" title="从零开始绕过 DexProtector 加固的 Frida 检测" target="_blank">从零开始绕过 DexProtector 加固的 Frida </a></li><li><a href="thread-2073103-1-1.html" title="某对app算法分析" target="_blank">某对app算法分析</a></li><li><a href="thread-2071762-1-1.html" title="byd王朝白盒AES分析" target="_blank">byd王朝白盒AES分析</a></li><li><a href="thread-2069859-1-1.html" title="记录一次Unity加固的探索与实现" target="_blank">记录一次Unity加固的探索与实现</a></li><li><a href="thread-2068774-1-1.html" title="解开Windows微信4.0版本的手机聊天记录备份文件" target="_blank">解开Windows微信4.0版本的手机聊天记录备份</a></li><li><a href="thread-2052520-1-1.html" title="使用Unidbg模拟执行去除OLLVM-BR混淆" target="_blank">使用Unidbg模拟执行去除OLLVM-BR混淆</a></li><li><a href="thread-2051458-1-1.html" title="VMOS Pro 3.1.1最新版全方位破解分析" target="_blank">VMOS Pro 3.1.1最新版全方位破解分析</a></li><li><a href="thread-2040136-1-1.html" title="某Guard的SO加固探秘(有趣的GNUHash)" target="_blank">某Guard的SO加固探秘(有趣的GNUHash)</a></li><li><a href="thread-2029498-1-1.html" title="某日遊mmap模塊化保護簡單分析" target="_blank">某日遊mmap模塊化保護簡單分析</a></li><li><a href="thread-2024227-1-1.html" title="2025腾讯游戏安全技术竞赛 安卓初赛" target="_blank">2025腾讯游戏安全技术竞赛 安卓初赛</a></li></ul>
+</div></div></div><div id="portal_block_106" class="xbs xbs_4 block move-span"><div class="blocktitle title"><span class="titletext" style="float:;margin-left:px;font-size:;color: !important;">原创作品</span></div><div id="portal_block_106_content" class="dxb_bc"><div class="module cl xl xl1">
+<ul><li><a href="thread-2143599-1-1.html" title="PowerGREP 5.4.1 最新版本汉化" target="_blank">PowerGREP 5.4.1 最新版本汉化</a></li><li><a href="thread-2143503-1-1.html" title="粒子动态桌面背景[雨/雪/花/叶/尘]" target="_blank">粒子动态桌面背景[雨/雪/花/叶/尘]</a></li><li><a href="thread-2143240-1-1.html" title="帝国时代4mapcli工具，一句话轻松制作地图" target="_blank">帝国时代4mapcli工具，一句话轻松制作地图</a></li><li><a href="thread-2143151-1-1.html" title="OpenPaw：在 Win7 和 WinPE 里也能用的 AI 助手（实测）" target="_blank">OpenPaw：在 Win7 和 WinPE 里也能用的 AI </a></li><li><a href="thread-2143033-1-1.html" title="1DM+ 浏览器增强模块 替换1DM+失效的原生广告过滤，提供订阅式拦截、和菜单拦截" target="_blank">1DM+ 浏览器增强模块 替换1DM+失效的原生广</a></li><li><a href="thread-2142955-1-1.html" title="隐私屏：一键遮盖本机屏幕，远程桌面照样用" target="_blank">隐私屏：一键遮盖本机屏幕，远程桌面照样用</a></li><li><a href="thread-2142918-1-1.html" title="USM PE Cleaner v2.5：PE 下撤销 USM / SGI 与驱动总裁浏览器劫持（支持保留驱动）" target="_blank">USM PE Cleaner v2.5：PE 下撤销 USM / SGI</a></li><li><a href="thread-2142871-1-1.html" title="双拼输入法练习辅助小工具" target="_blank">双拼输入法练习辅助小工具</a></li><li><a href="thread-2142806-1-1.html" title="【2026-12-15更新】【免越狱】iOS任意版本号APP下载v8.5" target="_blank">【2026-12-15更新】【免越狱】iOS任意版本</a></li><li><a href="thread-2142447-1-1.html" title="万能之安卓遥控windows" target="_blank">万能之安卓遥控windows</a></li><li><a href="thread-2142387-1-1.html" title="桌牌排序工具（支持长桌、条桌、圆桌）" target="_blank">桌牌排序工具（支持长桌、条桌、圆桌）</a></li><li><a href="thread-2142145-1-1.html" title="鼠标速度精细调节工具MouseSpeed100" target="_blank">鼠标速度精细调节工具MouseSpeed100</a></li><li><a href="thread-2142083-1-1.html" title="字体文件名修改工具_SetFontFileName" target="_blank">字体文件名修改工具_SetFontFileName</a></li><li><a href="thread-2141980-1-1.html" title="局域网IP扫描V1.30，跨网段扫描_端口扫描_系统端口查看_修改本地IP_WIFI密码查看" target="_blank">局域网IP扫描V1.30，跨网段扫描_端口扫描_</a></li><li><a href="thread-2141830-1-1.html" title="WebDAV客户端 (Rust) 本地盘符支持 (已更新)" target="_blank">WebDAV客户端 (Rust) 本地盘符支持 (已更新</a></li><li><a href="thread-2141785-1-1.html" title="一根线缠绕绘画生成器" target="_blank">一根线缠绕绘画生成器</a></li><li><a href="thread-2141718-1-1.html" title="用 ScientificData 查看 HDF5、NetCDF 和 NumPy 多维数据" target="_blank">用 ScientificData 查看 HDF5、NetCDF 和 N</a></li><li><a href="thread-2141644-1-1.html" title="AD焊位_V4.8 PCB手工焊接辅助指向工具" target="_blank">AD焊位_V4.8 PCB手工焊接辅助指向工具</a></li><li><a href="thread-2141452-1-1.html" title="桌签桌牌设计打印软件（更新.net10版本）新增拼版和三折四折" target="_blank">桌签桌牌设计打印软件（更新.net10版本）新</a></li><li><a href="thread-2141413-1-1.html" title="网址管理工具-------网址管家" target="_blank">网址管理工具-------网址管家</a></li><li><a href="thread-2141324-1-1.html" title="【重发·半成品】吾爱做练习 V0.9.2-preview 闭源预览版（一款自定义练题软件）" target="_blank">【重发·半成品】吾爱做练习 V0.9.2-previe</a></li><li><a href="thread-2140767-1-1.html" title="【上班盯盘神器】上班偷偷看股票，绝对不会被发现的软件" target="_blank">【上班盯盘神器】上班偷偷看股票，绝对不会</a></li><li><a href="thread-2140593-1-1.html" title="不到3M的OFD文件批量转换工具" target="_blank">不到3M的OFD文件批量转换工具</a></li><li><a href="thread-2140484-1-1.html" title="磁盘盘符管理器 V1.0" target="_blank">磁盘盘符管理器 V1.0</a></li><li><a href="thread-2140204-1-1.html" title="自用工作台分享" target="_blank">自用工作台分享</a></li><li><a href="thread-2140014-1-1.html" title="为了测试Go开发桌面端程序，用 Go + Wails v3 做了一个跨平台 SSH 客户端" target="_blank">为了测试Go开发桌面端程序，用 Go + Wails </a></li><li><a href="thread-2139892-1-1.html" title="部手打字法 仿唐人码输入法" target="_blank">部手打字法 仿唐人码输入法</a></li><li><a href="thread-2139548-1-1.html" title="RapidOCR辅助阅卷 12.18更新" target="_blank">RapidOCR辅助阅卷 12.18更新</a></li><li><a href="thread-2139519-1-1.html" title="SnapTool 极简桌面截图小工具--支持长截图" target="_blank">SnapTool 极简桌面截图小工具--支持长截图</a></li><li><a href="thread-2139375-1-1.html" title="政务日历2.1（替换优效日历、云日历），支持WIN7-11，修复天气不准确问题！" target="_blank">政务日历2.1（替换优效日历、云日历），支</a></li></ul>
+</div></div></div></div><div id="frameS2TI5h_center" class="column frame-1-1-1-c"><div id="frameS2TI5h_center_temp" class="move-span temp"></div><div id="portal_block_96" class="xbs xbs_4 block move-span">
+<DIV class="blocktitle title"><SPAN class=titletext>脱壳破解</SPAN></DIV><div id="portal_block_96_content" class="dxb_bc"><div class="module cl xl xl1">
+<ul><li><a href="thread-2143004-1-1.html" title="基于支配关系和DFS对有环JS状态机控制流的还原" target="_blank">基于支配关系和DFS对有环JS状态机控制流的</a></li><li><a href="thread-2142274-1-1.html" title="我是怎么手撕VMprotect3.12.0的Crc32的" target="_blank">我是怎么手撕VMprotect3.12.0的Crc32的</a></li><li><a href="thread-2141016-1-1.html" title="手动 VMprotect3.12.0. Build 2889 脱壳" target="_blank">手动 VMprotect3.12.0. Build 2889 脱壳</a></li><li><a href="thread-2140462-1-1.html" title="为一款galgame补全汉化并分析隐藏水印的加密算法" target="_blank">为一款galgame补全汉化并分析隐藏水印的加</a></li><li><a href="thread-2137495-1-1.html" title="从handler层面谈谈VMProtect的反调试保护" target="_blank">从handler层面谈谈VMProtect的反调试保护</a></li><li><a href="thread-2136796-1-1.html" title="Navicat Premium 18.0.6：从汇编分析到原生 Keypatch 的完整复现" target="_blank">Navicat Premium 18.0.6：从汇编分析到原生</a></li><li><a href="thread-2136531-1-1.html" title="SQL Assistant 14 注册码算法分析" target="_blank">SQL Assistant 14 注册码算法分析</a></li><li><a href="thread-2132797-1-1.html" title="基于 AST 的 ob 混淆还原思路：以 acw_xx__v2 为例" target="_blank">基于 AST 的 ob 混淆还原思路：以 acw_xx__</a></li><li><a href="thread-2132351-1-1.html" title="学习 VMP 虚拟机吧（四）：VMP2 还是那台机器" target="_blank">学习 VMP 虚拟机吧（四）：VMP2 还是那台机</a></li><li><a href="thread-2131711-1-1.html" title="spiderdemo T30 WebSocket+jsvmp题解及详细思路" target="_blank">spiderdemo T30 WebSocket+jsvmp题解及详细</a></li><li><a href="thread-2131346-1-1.html" title="拆开 Microsoft Edge 的 App-Bound Encryption：从「读不出」到借浏览器身份解密 v20" target="_blank">拆开 Microsoft Edge 的 App-Bound Encrypt</a></li><li><a href="thread-2125447-1-1.html" title="某象滑块纯算逆向分析" target="_blank">某象滑块纯算逆向分析</a></li><li><a href="thread-2124009-1-1.html" title="站内CrackMe WriteUp —— 32位无壳带反调试模拟真实校验精品CrackMe" target="_blank">站内CrackMe WriteUp —— 32位无壳带反调</a></li><li><a href="thread-2123942-1-1.html" title="逆向PyInstaller打包的产物完整分析过程" target="_blank">逆向PyInstaller打包的产物完整分析过程</a></li><li><a href="thread-2123850-1-1.html" title="某q音乐jsvmp浅析" target="_blank">某q音乐jsvmp浅析</a></li><li><a href="thread-2122485-1-1.html" title="Kindle 第八代救砖实录" target="_blank">Kindle 第八代救砖实录</a></li><li><a href="thread-2121326-1-1.html" title="Binary Ninja 5.3.9434 Personal 授权逻辑分析" target="_blank">Binary Ninja 5.3.9434 Personal 授权逻辑</a></li><li><a href="thread-2120914-1-1.html" title="某音 JSVMP bogus纯算" target="_blank">某音 JSVMP bogus纯算</a></li><li><a href="thread-2116474-1-1.html" title="对某java保护器本体的逆向分析" target="_blank">对某java保护器本体的逆向分析</a></li><li><a href="thread-2116186-1-1.html" title="某音a_bogus jsvmp反编译" target="_blank">某音a_bogus jsvmp反编译</a></li><li><a href="thread-2116112-1-1.html" title="Q音VMP初始化分析&amp;SHA-1算法识别" target="_blank">Q音VMP初始化分析&amp;SHA-1算法识别</a></li><li><a href="thread-2115425-1-1.html" title="基于文本匹配的VMP还原思路" target="_blank">基于文本匹配的VMP还原思路</a></li><li><a href="thread-2114056-1-1.html" title="逆向分析某排八字软件的过程" target="_blank">逆向分析某排八字软件的过程</a></li><li><a href="thread-2112391-1-1.html" title="【整活儿向】分析一款RPG游戏让足球赛小游戏敌方进球给我方白送分并制作修改器" target="_blank">【整活儿向】分析一款RPG游戏让足球赛小游</a></li><li><a href="thread-2111598-1-1.html" title="web逆向基础知识--- js 事件 事件循环 和异步" target="_blank">web逆向基础知识--- js 事件 事件循环 和异</a></li><li><a href="thread-2110871-1-1.html" title="Nobody（大多数）游戏修改学习笔记" target="_blank">Nobody（大多数）游戏修改学习笔记</a></li><li><a href="thread-2107193-1-1.html" title="针对wasm反CFF的尝试" target="_blank">针对wasm反CFF的尝试</a></li><li><a href="thread-2106829-1-1.html" title="谈谈我对VMProtect代码保护”通解”的一点看法" target="_blank">谈谈我对VMProtect代码保护”通解”的一点</a></li><li><a href="thread-2106666-1-1.html" title="某程token纯算-vmp插桩日志分析" target="_blank">某程token纯算-vmp插桩日志分析</a></li><li><a href="thread-2105908-1-1.html" title="解开 Windows 微信 4.0 版本的主数据库" target="_blank">解开 Windows 微信 4.0 版本的主数据库</a></li></ul>
+</div></div></div><div id="portal_block_97" class="xbs xbs_4 block move-span">
+<DIV class="blocktitle title"><SPAN class=titletext>逆向资源</SPAN></DIV><div id="portal_block_97_content" class="dxb_bc"><div class="module cl xl xl1">
+<ul><li><a href="thread-2143364-1-1.html" title="Fiddler Everywhere 8.5.2 patch" target="_blank">Fiddler Everywhere 8.5.2 patch</a></li><li><a href="thread-2143362-1-1.html" title="VMPunpacker" target="_blank">VMPunpacker</a></li><li><a href="thread-2143139-1-1.html" title="基于DynamoRIO的Themida Tracer &amp; Unpacker" target="_blank">基于DynamoRIO的Themida Tracer &amp; Unpack</a></li><li><a href="thread-2142899-1-1.html" title="ZProtect Demo 2.3.0" target="_blank">ZProtect Demo 2.3.0</a></li><li><a href="thread-2142700-1-1.html" title="VMProtect 3.3.x-3.10.x Anti-Anti-VM 插件，无需内核驱动" target="_blank">VMProtect 3.3.x-3.10.x Anti-Anti-VM 插件</a></li><li><a href="thread-2142661-1-1.html" title="VMProtect 3.3.x-3.10.x过CRC插件" target="_blank">VMProtect 3.3.x-3.10.x过CRC插件</a></li><li><a href="thread-2142637-1-1.html" title="VMProtect Ultimate3.12.0.2889" target="_blank">VMProtect Ultimate3.12.0.2889</a></li><li><a href="thread-2142454-1-1.html" title="x64dbg内存断点插件（模拟ollydbg精准内存断点）" target="_blank">x64dbg内存断点插件（模拟ollydbg精准内存</a></li><li><a href="thread-2142272-1-1.html" title="写个看断点位置的小插件" target="_blank">写个看断点位置的小插件</a></li><li><a href="thread-2142185-1-1.html" title="Claude RE：基于Claude Code 2.1.88 源码还原版改造的逆向智能体" target="_blank">Claude RE：基于Claude Code 2.1.88 源码还</a></li><li><a href="thread-2140911-1-1.html" title="PackerBreaker Remake 2026 - 通用脱壳机v2.0.1" target="_blank">PackerBreaker Remake 2026 - 通用脱壳机v2</a></li><li><a href="thread-2137078-1-1.html" title=".NET Reactor 7.7.X.X 通杀 Keygen" target="_blank">.NET Reactor 7.7.X.X 通杀 Keygen</a></li><li><a href="thread-2136664-1-1.html" title="KozDbg - Anti-anti-debug plugin for x64dbg" target="_blank">KozDbg - Anti-anti-debug plugin for x64d</a></li><li><a href="thread-2136397-1-1.html" title="LovelyCarve 开源磁盘取证工具" target="_blank">LovelyCarve 开源磁盘取证工具</a></li><li><a href="thread-2135279-1-1.html" title="Shielden2.4.0_Local_Cracked.By.Sound" target="_blank">Shielden2.4.0_Local_Cracked.By.Sound</a></li><li><a href="thread-2135115-1-1.html" title="IDA-Pro-zh-CN：IDA Pro 9.x 零侵入生产级简体中文汉化插件" target="_blank">IDA-Pro-zh-CN：IDA Pro 9.x 零侵入生产级</a></li><li><a href="thread-2134627-1-1.html" title="IDA Pro v9.5.261026 - 2026 年 10 月 27 日最终版本（包含 Windows/Mac/Linux/ARM..." target="_blank">IDA Pro v9.5.261026 - 2026 年 10 月 27 </a></li><li><a href="thread-2132978-1-1.html" title="【全插件】IDA Pro 9.4 绿化便携+美化版 震撼发布！" target="_blank">【全插件】IDA Pro 9.4 绿化便携+美化版 震</a></li><li><a href="thread-2131745-1-1.html" title="REA：逆向分析一切" target="_blank">REA：逆向分析一切</a></li><li><a href="thread-2130820-1-1.html" title="【注册+MCP】IDA Pro 9.5 b1注册版+MCP 雷霆大发布！" target="_blank">【注册+MCP】IDA Pro 9.5 b1注册版+MCP 雷</a></li><li><a href="thread-2129840-1-1.html" title="月饼：WinLicense_3.2.3.0_x32_x64_Cracked_52pojie.cn" target="_blank">月饼：WinLicense_3.2.3.0_x32_x64_Cracked</a></li><li><a href="thread-2109861-1-1.html" title="AI时代 不用会逆向就能够做分析师" target="_blank">AI时代 不用会逆向就能够做分析师</a></li><li><a href="thread-2109212-1-1.html" title="【虚拟容器】极低占用的VMware的Windows虚拟机！" target="_blank">【虚拟容器】极低占用的VMware的Windows虚</a></li><li><a href="thread-2103347-1-1.html" title="HTTPDebuggerPro KeyGen" target="_blank">HTTPDebuggerPro KeyGen</a></li><li><a href="thread-2101671-1-1.html" title="x64dbg汇编代码翻译插件2.0" target="_blank">x64dbg汇编代码翻译插件2.0</a></li><li><a href="thread-2101427-1-1.html" title="玩玩豆包：x64dbg汇编代码翻译插件" target="_blank">玩玩豆包：x64dbg汇编代码翻译插件</a></li><li><a href="thread-2093000-1-1.html" title="【过检测】2026调试级去虚拟化虚拟机成品" target="_blank">【过检测】2026调试级去虚拟化虚拟机成品</a></li><li><a href="thread-2092118-1-1.html" title="HexRays IDA Pro 9.4.260714 Bundle（更新：111楼）" target="_blank">HexRays IDA Pro 9.4.260714 Bundle（更新</a></li><li><a href="thread-2091513-1-1.html" title="【自整理工具】2026版逆向方向CTF工具包 附使用指南" target="_blank">【自整理工具】2026版逆向方向CTF工具包 附</a></li><li><a href="thread-2083918-1-1.html" title="Cheat Engine MCP AI 辅助逆向工程桥接工具" target="_blank">Cheat Engine MCP AI 辅助逆向工程桥接工具</a></li></ul>
+</div></div></div></div><div id="frameS2TI5h_right" class="column frame-1-1-1-r"><div id="frameS2TI5h_right_temp" class="move-span temp"></div><div id="portal_block_108" class="xbs xbs_4 block move-span">
+<DIV class="blocktitle title"><SPAN class=titletext>病毒分析</SPAN></DIV><div id="portal_block_108_content" class="dxb_bc"><div class="module cl xl xl1">
+<ul><li><a href="thread-2143303-1-1.html" title="游戏热度催生窃密诱饵：假冒《GTA&amp;#160;VI》PC安装包暗藏木马" target="_blank">游戏热度催生窃密诱饵：假冒《GTA&amp;#160;V</a></li><li><a href="thread-2143284-1-1.html" title="伪造 Steam 账号封禁提醒：恶意程序诈骗链路分析" target="_blank">伪造 Steam 账号封禁提醒：恶意程序诈骗链</a></li><li><a href="thread-2143116-1-1.html" title="抢鲜用Skydive？REVSTEALER窃密木马盯上“尝鲜用户”" target="_blank">抢鲜用Skydive？REVSTEALER窃密木马盯上“</a></li><li><a href="thread-2142202-1-1.html" title="从网吧服务器入侵到登录票据窃取：WeGame DLL 劫持样本分析" target="_blank">从网吧服务器入侵到登录票据窃取：WeGame D</a></li><li><a href="thread-2142076-1-1.html" title="Steam创意工坊黑产新动向：假红信诈骗升级" target="_blank">Steam创意工坊黑产新动向：假红信诈骗升级</a></li><li><a href="thread-2141727-1-1.html" title="AI 生图“一键部署”有陷阱：ComfyUI仿冒站暗藏窃密木马" target="_blank">AI 生图“一键部署”有陷阱：ComfyUI仿冒站</a></li><li><a href="thread-2140961-1-1.html" title="银狐木马--仿冒deepseek客户端全链路分析" target="_blank">银狐木马--仿冒deepseek客户端全链路分析</a></li><li><a href="thread-2140722-1-1.html" title="钓鱼网站样本分析" target="_blank">钓鱼网站样本分析</a></li><li><a href="thread-2140430-1-1.html" title="伪造雷电模拟器钓鱼网站及同源木马分析" target="_blank">伪造雷电模拟器钓鱼网站及同源木马分析</a></li><li><a href="thread-2139299-1-1.html" title="假外挂真窃密丨借《逃离塔科夫》Loader 投放的反射注入木马分析" target="_blank">假外挂真窃密丨借《逃离塔科夫》Loader 投</a></li><li><a href="thread-2139110-1-1.html" title="Expiro 新变种报告总结" target="_blank">Expiro 新变种报告总结</a></li><li><a href="thread-2139069-1-1.html" title="1167be-njrat2.exe样本分析" target="_blank">1167be-njrat2.exe样本分析</a></li><li><a href="thread-2138457-1-1.html" title="【逆向分析】拆解一个多品牌车辆钓鱼平台——dxjusjm.com 全链路剖析" target="_blank">【逆向分析】拆解一个多品牌车辆钓鱼平台—</a></li><li><a href="thread-2138404-1-1.html" title="优云智算社区镜像挖矿木马分析" target="_blank">优云智算社区镜像挖矿木马分析</a></li><li><a href="thread-2137447-1-1.html" title="游戏客户端沦为宿主：一起网吧环境下的 Neshta 病毒感染事件" target="_blank">游戏客户端沦为宿主：一起网吧环境下的 Nes</a></li><li><a href="thread-2137275-1-1.html" title="披着系统助手的外衣——SystemHelper服务分析" target="_blank">披着系统助手的外衣——SystemHelper服务分</a></li><li><a href="thread-2137212-1-1.html" title="电脑装完系统 是谁修改了你的主页？" target="_blank">电脑装完系统 是谁修改了你的主页？</a></li><li><a href="thread-2137132-1-1.html" title="“荐片播放器”内置后门功能大规模传播的风险提示" target="_blank">“荐片播放器”内置后门功能大规模传播的风</a></li><li><a href="thread-2136656-1-1.html" title="【案例分享】你的密码出现在暗网，问题可能出在自己的电脑上" target="_blank">【案例分享】你的密码出现在暗网，问题可能</a></li><li><a href="thread-2136540-1-1.html" title="Expiro新变种 | 从寄生到扩散 感染型病毒与杀毒技术的攻防博弈" target="_blank">Expiro新变种 | 从寄生到扩散 感染型病毒与</a></li><li><a href="thread-2135725-1-1.html" title="GitHub投毒暗流：上万恶意URL肆意扩散 警惕批量仓库投毒" target="_blank">GitHub投毒暗流：上万恶意URL肆意扩散 警惕</a></li><li><a href="thread-2135719-1-1.html" title="已经恢复。某镜像下载站https://hellowindows.cn/被劫持跳转钓鱼网站发送虚假人机验证" target="_blank">已经恢复。某镜像下载站https://hellowindo</a></li><li><a href="thread-2135307-1-1.html" title="【勒索解密】群晖NAS .L0CK3D勒索病毒特定条件下可解密（附解密工具）" target="_blank">【勒索解密】群晖NAS .L0CK3D勒索病毒特定</a></li><li><a href="thread-2134930-1-1.html" title="【勒索预警】突发，群晖NAS再遭勒索病毒攻击，疑似0day漏洞" target="_blank">【勒索预警】突发，群晖NAS再遭勒索病毒攻</a></li><li><a href="thread-2134670-1-1.html" title="从主控调度到登录态窃取：多平台游戏账号攻击链分析" target="_blank">从主控调度到登录态窃取：多平台游戏账号攻</a></li><li><a href="thread-2134658-1-1.html" title="AI攻击实录：服务器失陷 PayPal收款凭证成替换目标" target="_blank">AI攻击实录：服务器失陷 PayPal收款凭证成</a></li><li><a href="thread-2134482-1-1.html" title="【勒索预警】用友 BIP 高级版疑似0day已被rox勒索病毒利用（附IOC）" target="_blank">【勒索预警】用友 BIP 高级版疑似0day已被r</a></li><li><a href="thread-2134314-1-1.html" title="“人机验证”作掩护  ClickFix 钓鱼正借你的手入侵电脑" target="_blank">“人机验证”作掩护  ClickFix 钓鱼正借你</a></li><li><a href="thread-2133196-1-1.html" title="GitHub惊现“李鬼”项目 免费开源版Ps暗藏恶意链接！" target="_blank">GitHub惊现“李鬼”项目 免费开源版Ps暗藏</a></li><li><a href="thread-2133179-1-1.html" title="【勒索预警】首发，weax勒索病毒针对用友畅捷通T+应用0day攻击溯源全流程（附IOC）" target="_blank">【勒索预警】首发，weax勒索病毒针对用友畅</a></li></ul>
+</div></div></div><div id="portal_block_109" class="xbs xbs_4 block move-span">
+<DIV class="blocktitle title"><SPAN class=titletext>招聘求职</SPAN></DIV><div id="portal_block_109_content" class="dxb_bc"><div class="module cl xl xl1">
+<ul><li><a href="thread-2143231-1-1.html" title="【360集团】校招&amp;实习生-助理安全实习生（漏洞挖掘与利用）急！招！" target="_blank">【360集团】校招&amp;实习生-助理安全实习生</a></li><li><a href="thread-2140594-1-1.html" title="【阿里巴巴】数据采集工程师-网页采集-杭州" target="_blank">【阿里巴巴】数据采集工程师-网页采集-杭州</a></li><li><a href="thread-2133583-1-1.html" title="【北京一路无忧】长期诚聘【高级爬虫逆向工程师】（海外网站安全无风险）" target="_blank">【北京一路无忧】长期诚聘【高级爬虫逆向工</a></li><li><a href="thread-2138640-1-1.html" title="【360集团】诚聘高级渗透测试工程师（AI智能体攻防方向）" target="_blank">【360集团】诚聘高级渗透测试工程师（AI智</a></li><li><a href="thread-2132495-1-1.html" title="零跑汽车-车联网渗透测试工程师（社招-杭州）" target="_blank">零跑汽车-车联网渗透测试工程师（社招-杭州</a></li><li><a href="thread-2124473-1-1.html" title="[招聘][深圳] 大疆创新-中高级嵌入式工程师（系统安全）" target="_blank">[招聘][深圳] 大疆创新-中高级嵌入式工程师</a></li><li><a href="thread-2123515-1-1.html" title="[杭州] 阿里巴巴集团-集团安全部-WEB 安全工程师(AI Native)" target="_blank">[杭州] 阿里巴巴集团-集团安全部-WEB 安全</a></li><li><a href="thread-2110229-1-1.html" title="【AI 赛道】比特鹰招爬虫工程师 | 寻找像 SpaceX 一样敢闯敢干的人" target="_blank">【AI 赛道】比特鹰招爬虫工程师 | 寻找像 S</a></li><li><a href="thread-2112202-1-1.html" title="【成都俊云科技】招AI赋能型逆向开发，福利好，流程快" target="_blank">【成都俊云科技】招AI赋能型逆向开发，福利</a></li><li><a href="thread-2100822-1-1.html" title="【社招】奇安信-漏洞挖掘工程师(北京)" target="_blank">【社招】奇安信-漏洞挖掘工程师(北京)</a></li><li><a href="thread-2112214-1-1.html" title="百度招聘-Android逆向工程师-base北上广" target="_blank">百度招聘-Android逆向工程师-base北上广</a></li><li><a href="thread-2112015-1-1.html" title="【招聘】AfterShip 急招高级 Web 逆向工程师｜对抗 Cloudflare/Akamai｜深圳南山前海" target="_blank">【招聘】AfterShip 急招高级 Web 逆向工程</a></li><li><a href="thread-2102355-1-1.html" title="【字节跳动】客户端安全逆向(移动端) 实习&amp;校招&amp;社招" target="_blank">【字节跳动】客户端安全逆向(移动端) 实习</a></li><li><a href="thread-2103384-1-1.html" title="【360集团】360漏洞研究院急招高级Web安全研究员 / Java代码审计专家【完成】" target="_blank">【360集团】360漏洞研究院急招高级Web安全</a></li><li><a href="thread-2101780-1-1.html" title="字节广州招高级iOS/Android逆向工程师" target="_blank">字节广州招高级iOS/Android逆向工程师</a></li><li><a href="thread-2097803-1-1.html" title="Grab(东南亚互联网领军公司）招聘逆向/爬虫工程师" target="_blank">Grab(东南亚互联网领军公司）招聘逆向/爬虫</a></li><li><a href="thread-2086954-1-1.html" title="【360集团】社招&amp;校招-安全研究员（二进制方向）&amp;（windows内核） ！急招！" target="_blank">【360集团】社招&amp;校招-安全研究员（二进</a></li><li><a href="thread-2101699-1-1.html" title="【上海米哈游】原神+星穹铁道+绝区零 安全工程师" target="_blank">【上海米哈游】原神+星穹铁道+绝区零 安全</a></li><li><a href="thread-2082624-1-1.html" title="数绘星云（出海匠）急招【数据采集工程师 | 跨境电商 &amp; AI大数据】】" target="_blank">数绘星云（出海匠）急招【数据采集工程师 |</a></li><li><a href="thread-2089661-1-1.html" title="[成都卓源网络科技有限公司]急聘兼职硬件固件逆向高级工程师" target="_blank">[成都卓源网络科技有限公司]急聘兼职硬件固</a></li><li><a href="thread-2082502-1-1.html" title="【高帆破浪】急寻安卓逆向｜薪资open可谈" target="_blank">【高帆破浪】急寻安卓逆向｜薪资open可谈</a></li><li><a href="thread-2094902-1-1.html" title="美团火热招聘！！！" target="_blank">美团火热招聘！！！</a></li><li><a href="thread-2093330-1-1.html" title="数绘星云（出海匠）急招【ios逆向工程师 | 企业出海 &amp; AI大数据】" target="_blank">数绘星云（出海匠）急招【ios逆向工程师 | </a></li><li><a href="thread-2093119-1-1.html" title="【软牛科技集团】底层&amp;逆向开发，实习/校招，有转正机会，急聘！！！" target="_blank">【软牛科技集团】底层&amp;逆向开发，实习/校</a></li><li><a href="thread-2092062-1-1.html" title="【悠悠有品】急招安卓逆向专家 &amp; 游戏风控方向移动安全专家" target="_blank">【悠悠有品】急招安卓逆向专家 &amp; 游戏风</a></li><li><a href="thread-2074083-1-1.html" title="【FairGuard杭州法嘉德】游戏安全工程师(校招应届生)" target="_blank">【FairGuard杭州法嘉德】游戏安全工程师(校</a></li><li><a href="thread-2076862-1-1.html" title="【刀锋互娱】Android逆向/客户端安全开发【急聘】不看学历只看技术！" target="_blank">【刀锋互娱】Android逆向/客户端安全开发【</a></li><li><a href="thread-2081337-1-1.html" title="河南零点集电子商务服务有限公司（微爱帮）招聘资深PHP工程师" target="_blank">河南零点集电子商务服务有限公司（微爱帮）</a></li><li><a href="thread-2066256-1-1.html" title="【软牛科技】招逆向开发，26届同学看过来！技术氛围超Nice，有转正机会！！！，" target="_blank">【软牛科技】招逆向开发，26届同学看过来！</a></li><li><a href="thread-2071421-1-1.html" title="招聘安卓逆向-深圳宝安" target="_blank">招聘安卓逆向-深圳宝安</a></li></ul>
+</div></div></div></div></div></div></div><div id="frame71EDQm" class="frame move-span cl frame-1"><div id="frame71EDQm_left" class="column frame-1-c"><div id="frame71EDQm_left_temp" class="move-span temp"></div></div></div></div>
+</div>	</div>
+<div class="wp vw50_kfc_f"><div class="res-footer-note"><P align=left><BR><FONT color=#ff0000>免责声明：<BR>吾爱破解所发布的一切破解补丁、注册机和注册信息及软件的解密分析文章仅限用于学习和研究目的；不得将上述内容用于商业或者非法用途，否则，一切后果请用户自负。本站信息来自网络，版权争议与本站无关。您必须在下载后的24个小时之内，从您的电脑中彻底删除上述内容。如果您喜欢该程序，请支持正版软件，购买注册，得到更好的正版服务。如有侵权请邮件与我们联系处理。</FONT></P>
+<P align=right><FONT color=#ff0000 face="Comic Sans MS">Mail To:Service@52pojie.cn</FONT></P></div></div><div id="pjf" hidden class="pjf-b pjf-44 pjf-mh" style="bottom:70px;right:5px;z-index:99" data-css="source/plugin/pojie52_float/static/float.css?v=1.2.2" data-mw="740"><div id="pjf_w"><a id="pjf_wb" href="javascript:;" title="关注微信"><em class="pjf-i pjf-i-wx"></em><b>关注<br>微信</b></a><div class="p"><img data-src="https://attach.52pojie.cn/weixin.jpg" width="180" height="180" alt="关注微信"></div></div><div id="pjf_t" class="h"><a id="pjf_tb" href="javascript:;" title="返回顶部"><em class="pjf-i pjf-i-top"></em><b>返回<br>顶部</b></a></div></div><script src="source/plugin/pojie52_float/static/float.js?v=1.2.2" defer></script><div id="ft" class="wp cl">
+<div id="flk" class="y">
+<p>
+<a href="forum.php?mod=rss" target="_blank" >RSS订阅</a><span class="pipe">|</span><a href="forum.php?mod=misc&action=showdarkroom" >小黑屋</a><span class="pipe">|</span><a href="thread-2084166-1-1.html" target="_blank" >处罚记录</a><span class="pipe">|</span><a href="mailto:Service@52pojie.cn" target="_blank" >联系我们</a><span class="pipe">|</span><strong><a href="https://www.52pojie.cn" target="_blank">吾爱破解 - 52pojie.cn</a></strong>
+( <a href="https://beian.miit.gov.cn/" rel="nofollow" target="_blank">京ICP备16042023号 | 京公网安备 11010502030087号</a> )<script>
+var _hmt = _hmt || [];
+(function() {
+  var hm = document.createElement("script");
+  hm.src = "https://hm.baidu.com/hm.js?46d556462595ed05e05f009cdafff31a";
+  var s = document.getElementsByTagName("script")[0]; 
+  s.parentNode.insertBefore(hm, s);
+})();
+</script></p>
+<p class="xs0">
+GMT+8, 2026-12-21 10:51<span id="debuginfo">
+</span>
+</p>
+</div>
+<div id="frt">
+<p>Powered by <strong>Discuz!</strong></p>
+<p class="xs0">Copyright &copy; 2001-2020, Tencent Cloud.</p>
+</div></div>
+
+<div id="scrolltop">
+<span hidefocus="true"><a title="返回顶部" onclick="window.scrollTo('0','0')" class="scrolltopa" ><b>返回顶部</b></a></span>
+</div>
+<script type="text/javascript">_attachEvent(window, 'scroll', function () { showTopLink(); });checkBlind();</script>
+</body>
+</html>

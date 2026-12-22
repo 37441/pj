@@ -1,0 +1,143 @@
+import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
+import 'package:path_provider/path_provider.dart';
+
+import '../core/logging/app_logger.dart';
+import '../core/logging/error_reporter.dart';
+import '../core/network/cookie_manager.dart';
+import '../core/network/forum_http_client.dart';
+import '../data/api/forum_api.dart';
+import '../data/models/models.dart';
+import '../data/parsers/account_parser.dart' show LoginResult;
+import 'settings_service.dart';
+
+/// 全局应用状态：持有 API、登录态、设置。
+///
+/// 用 [InheritedNotifier] 暴露，避免引入第三方状态管理依赖 —— 这个项目
+/// 的状态很浅（会话 + 设置），ChangeNotifier 足够。
+class AppState extends ChangeNotifier {
+  AppState({required this.api, required this.cookies, required this.settings});
+
+  final ForumApi api;
+  final CookieManager cookies;
+  final SettingsService settings;
+
+  SessionInfo _session = SessionInfo.anonymous;
+  SessionInfo get session => _session;
+
+  bool _sessionLoaded = false;
+  bool get sessionLoaded => _sessionLoaded;
+
+  bool get isLoggedIn => _session.isLoggedIn;
+
+  /// 初始化：装 cookie 拦截器并恢复登录态。
+  static Future<AppState> bootstrap() async {
+    final settings = await SettingsService.create();
+
+    // 日志尽早就位：后面的任何一步失败都应有记录。
+    await _initLogging(settings);
+    AppLog.i('app', '启动，日志级别=${settings.verboseLog ? '详细' : '常规'}');
+
+    final cookies = await CookieManager.create();
+
+    final dio = Dio(ForumHttpClient.baseOptions());
+    cookies.attach(dio);
+    final client = ForumHttpClient(dio: dio);
+    final api = ForumApi(client: client, cookies: cookies);
+
+    final state = AppState(api: api, cookies: cookies, settings: settings);
+    await state.refreshSession();
+    return state;
+  }
+
+  /// 日志落盘目录 + 全局异常接管。
+  ///
+  /// 失败（比如取不到目录）不能让应用起不来，所以整段都包在 try 里。
+  static Future<void> _initLogging(SettingsService settings) async {
+    try {
+      final support = await getApplicationSupportDirectory();
+      AppLog.configure(
+        directory: '${support.path}/logs',
+        minLevel: settings.verboseLog ? LogLevel.debug : LogLevel.info,
+        mirror: kDebugMode ? debugPrint : null,
+      );
+      ErrorReporter.install();
+    } catch (error) {
+      AppLog.w('app', '日志初始化失败，仅内存记录', details: '$error');
+    }
+  }
+
+  /// 刷新登录态。网络失败时保持「未登录」而不抛异常，避免启动即崩。
+  Future<void> refreshSession() async {
+    try {
+      _session = await api.fetchSession();
+      if (_session.isLoggedIn) {
+        AppLog.i('auth', '已登录：${_session.username ?? 'uid=${_session.uid}'}');
+      } else {
+        AppLog.i('auth', '当前为游客状态');
+      }
+    } catch (error, stack) {
+      // 不抛异常，但必须留下痕迹：否则「为什么总是未登录」无从查起。
+      AppLog.w(
+        'auth',
+        '登录态刷新失败，按未登录处理',
+        details: '$error',
+      );
+      AppLog.e('auth', '刷新登录态异常', error: error, stack: stack);
+      _session = SessionInfo.anonymous;
+    }
+    _sessionLoaded = true;
+    notifyListeners();
+  }
+
+  Future<void> login({
+    required String username,
+    required String password,
+    String? seccode,
+  }) async {
+    AppLog.i('auth', '开始登录：$username');
+    final form = await api.fetchLoginForm();
+    AppLog.d('auth', '登录表单就绪', details: 'needSeccode=${form.needSeccode}');
+    final result = await api.login(
+      form: form,
+      username: username,
+      password: password,
+      seccode: seccode,
+    );
+    if (!result.success) {
+      AppLog.w(
+        'auth',
+        '登录失败',
+        details: '${result.message ?? '未知原因'}'
+            '${result.needSeccode ? ' · 需要验证码' : ''}',
+      );
+      throw LoginFailure(result);
+    }
+    AppLog.i('auth', '登录成功');
+    await refreshSession();
+  }
+
+  Future<void> logout() async {
+    AppLog.i('auth', '退出登录');
+    await api.logout();
+    _session = SessionInfo.anonymous;
+    notifyListeners();
+  }
+
+  /// 需要验证码时，登录页据此决定是否显示输入框。
+  Future<LoginForm> loginForm() => api.fetchLoginForm();
+}
+
+/// 登录失败：把解析出的原因原样带给 UI（含"需要验证码"标记）。
+class LoginFailure implements Exception {
+  const LoginFailure(this.result);
+
+  final LoginResult result;
+
+  String get message => result.message ?? '登录失败';
+
+  bool get needSeccode => result.needSeccode;
+
+  @override
+  String toString() => message;
+}

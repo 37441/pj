@@ -1,0 +1,277 @@
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:pj52/core/utils/gbk_text.dart';
+import 'package:pj52/data/models/models.dart';
+import 'package:pj52/data/parsers/account_parser.dart';
+import 'package:pj52/data/parsers/forum_index_parser.dart';
+import 'package:pj52/data/parsers/portal_parser.dart';
+import 'package:pj52/data/parsers/ranklist_parser.dart';
+import 'package:pj52/data/parsers/thread_detail_parser.dart';
+import 'package:pj52/data/parsers/thread_list_parser.dart';
+
+/// 用真实抓取的页面做回归测试。
+///
+/// fixture 是**原始 GBK 字节**，走 [GbkText.decode] 解码 —— 顺带验证解码链路，
+/// 而不是直接塞 UTF-8 字符串掩盖编码问题。
+String loadFixture(String name) {
+  final file = File('test/fixtures/$name');
+  if (!file.existsSync()) {
+    throw StateError('缺少 fixture: ${file.path}');
+  }
+  final bytes = file.readAsBytesSync();
+  return GbkText.decode(bytes, contentType: 'text/html; charset=gbk');
+}
+
+void main() {
+  group('GBK 解码', () {
+    test('按 charset 头解码真实页面', () {
+      final html = loadFixture('forum_index.html.gbk');
+      expect(html, contains('吾爱破解'));
+      expect(html, contains('<meta charset="gbk" />'));
+      // 没有乱码替换字符
+      expect(html.contains('\uFFFD'), isFalse);
+    });
+
+    test('GBK 查询串编码', () {
+      // 「脱壳」的 GBK 编码是 CD D1 BF C7
+      expect(GbkText.encodeQueryComponent('脱壳'), '%CD%D1%BF%C7');
+      // ASCII 与空格
+      expect(GbkText.encodeQueryComponent('a b'), 'a+b');
+    });
+
+    test('没有 charset 时按 UTF-8 兜底', () {
+      expect(GbkText.decode(const [0xE4, 0xB8, 0xAD]), '中');
+    });
+
+    test('畸形字节不抛异常', () {
+      expect(() => GbkText.decode(const [0x41, 0xFF, 0xFE, 0x42]), returnsNormally);
+    });
+  });
+
+  group('首页版块解析', () {
+    final groups = ForumIndexParser.parse(loadFixture('forum_index.html.gbk'));
+
+    test('解析出多个分区与版块', () {
+      expect(groups, isNotEmpty);
+      final boardCount = groups.fold<int>(0, (sum, g) => sum + g.boards.length);
+      expect(boardCount, greaterThanOrEqualTo(12), reason: '首页版块数应大于等于 12，实际 $boardCount');
+    });
+
+    test('分区名非空且带【】', () {
+      final named = groups.where((g) => g.name.isNotEmpty).toList();
+      expect(named, isNotEmpty);
+      expect(named.any((g) => g.name.contains('软件安全')), isTrue,
+          reason: '实际分区名: ${groups.map((g) => g.name).toList()}');
+    });
+
+    test('原创发布区 fid=2 字段完整', () {
+      final all = groups.expand((g) => g.boards).toList();
+      final board = all.firstWhere((b) => b.fid == 2, orElse: () => all.first);
+      expect(board.name, contains('原创发布'));
+      expect(board.threadCount, isNotNull);
+      expect(board.threadCount, greaterThan(1000));
+      expect(board.postCount, isNotNull);
+      expect(board.postCount, greaterThan(board.threadCount!));
+    });
+
+    test('版块 fid 唯一', () {
+      final all = groups.expand((g) => g.boards).map((b) => b.fid).toList();
+      expect(all.toSet().length, all.length);
+    });
+  });
+
+  group('主题列表解析', () {
+    final result = ThreadListParser.parse(loadFixture('forum_display_fid2.html.gbk'));
+
+    test('解析出主题与分页', () {
+      expect(result.threads, isNotEmpty);
+      expect(result.page.total, greaterThan(1));
+      expect(result.page.current, 1);
+      expect(result.forumName, contains('原创发布'));
+    });
+
+    test('置顶帖被标记', () {
+      final sticky = result.threads.where((t) => t.isSticky).toList();
+      expect(sticky, isNotEmpty, reason: '版块首页应有置顶帖');
+    });
+
+    test('普通主题字段完整', () {
+      final normal = result.threads.where((t) => !t.isSticky).toList();
+      expect(normal, isNotEmpty);
+      final first = normal.first;
+      expect(first.tid, greaterThan(0));
+      expect(first.title, isNotEmpty);
+      expect(first.title.contains('\n'), isFalse);
+      expect(first.replies, greaterThanOrEqualTo(0));
+      expect(first.views, greaterThan(0));
+    });
+
+    test('tid 不重复', () {
+      final tids = result.threads.map((t) => t.tid).toList();
+      expect(tids.toSet().length, tids.length);
+    });
+  });
+
+  group('导读页解析', () {
+    final result = ThreadListParser.parse(loadFixture('guide_newthread.html.gbk'));
+
+    test('最新发表列表非空', () {
+      expect(result.threads, isNotEmpty);
+      expect(result.threads.first.title, isNotEmpty);
+    });
+
+    test('带版块名', () {
+      final withForum = result.threads.where((t) => t.forumName != null).toList();
+      expect(withForum, isNotEmpty, reason: '导读页每行应能取到版块名');
+    });
+  });
+
+  group('帖子详情解析', () {
+    final detail = ThreadDetailParser.parse(loadFixture('thread_detail.html.gbk'));
+
+    test('标题与 tid', () {
+      expect(detail.title, isNotEmpty);
+      expect(detail.tid, 2095375);
+      expect(detail.forumName, contains('原创发布'));
+      expect(detail.fid, 2);
+    });
+
+    test('楼层与首楼', () {
+      expect(detail.posts.length, greaterThan(5));
+      final op = detail.posts.first;
+      expect(op.isOp, isTrue);
+      expect(op.author, isNotEmpty);
+      expect(op.author, isNot('匿名'));
+      expect(op.authorId, isNotNull);
+      expect(op.time, isNotNull);
+      expect(op.nodes, isNotEmpty);
+    });
+
+    test('正文节点结构正确', () {
+      final op = detail.posts.first;
+      final text = op.plainText;
+      expect(text.length, greaterThan(50));
+
+      // 该帖含代码块与图片，验证节点类型覆盖
+      final hasCode = op.nodes.any((n) => n is CodeNode);
+      final hasImage = op.nodes.any((n) => n is ImageNode);
+      expect(hasCode || hasImage, isTrue, reason: '首楼应至少有代码块或图片');
+
+      // 图片必须是绝对 https 地址
+      for (final node in op.nodes.whereType<ImageNode>()) {
+        expect(node.url.startsWith('https://'), isTrue, reason: node.url);
+      }
+    });
+
+    test('统计与分页', () {
+      expect(detail.views, isNotNull);
+      expect(detail.views, greaterThan(0));
+      expect(detail.replies, isNotNull);
+      expect(detail.page.total, greaterThan(1));
+      expect(detail.heat, isNotNull);
+      expect(detail.ratingIndex, isNotNull);
+    });
+
+    test('楼层不重复', () {
+      final pids = detail.posts.map((p) => p.pid).toList();
+      expect(pids.toSet().length, pids.length);
+    });
+
+    test('作者名不含标签残留', () {
+      for (final post in detail.posts) {
+        expect(post.author.contains('<'), isFalse, reason: post.author);
+        expect(post.author.contains('&nbsp'), isFalse);
+      }
+    });
+  });
+
+  group('门户页解析', () {
+    final blocks = PortalParser.parse(loadFixture('portal_index.html.gbk'));
+
+    test('解析出内容块', () {
+      expect(blocks, isNotEmpty);
+      expect(blocks.length, greaterThanOrEqualTo(3));
+    });
+
+    test('块标题与条目', () {
+      final titles = blocks.map((b) => b.title).toList();
+      expect(titles.any((t) => t.contains('公告')), isTrue, reason: '实际块标题: $titles');
+      for (final block in blocks) {
+        expect(block.items, isNotEmpty, reason: '块「${block.title}」无条目');
+        for (final item in block.items) {
+          expect(item.title, isNotEmpty);
+          expect(item.tid, isNotNull);
+          expect(item.url, startsWith('https://'));
+        }
+      }
+    });
+
+    test('标题使用 title 属性里的完整文本', () {
+      final first = blocks.first.items.first;
+      expect(first.title.endsWith('…'), isFalse, reason: '应取完整标题而不是截断文本');
+    });
+  });
+
+  group('排行榜解析', () {
+    test('帖子回复排行', () {
+      final result = RanklistParser.parse(loadFixture('ranklist_thread.html.gbk'));
+      expect(result.entries, isNotEmpty);
+      expect(result.title, contains('帖子'));
+      final first = result.entries.first;
+      expect(first.rank, 1);
+      expect(first.title, isNotEmpty);
+      expect(first.tid, isNotNull);
+      expect(first.url, startsWith('https://'));
+      expect(result.entries.map((e) => e.rank).toSet().length, result.entries.length);
+    });
+
+    test('发帖数排行', () {
+      final result = RanklistParser.parse(loadFixture('ranklist_member.html.gbk'));
+      expect(result.entries, isNotEmpty);
+      expect(result.title, contains('用户'));
+      final first = result.entries.first;
+      expect(first.rank, 1);
+      expect(first.title, isNotEmpty);
+      expect(first.title, isNot(contains('串个门')), reason: '不能把操作区文字当用户名');
+      expect(first.uid, isNotNull);
+      expect(first.value, isNotNull);
+    });
+  });
+
+  group('账号解析', () {
+    test('登录表单字段', () {
+      final form = AccountParser.parseLoginForm(loadFixture('login_page.html.gbk'));
+      expect(form, isNotNull);
+      expect(form!.action, contains('loginsubmit=yes'));
+      expect(form.formhash, isNotEmpty);
+      expect(form.formhash.length, 8);
+    });
+
+    test('游客页面识别为未登录', () {
+      final session = AccountParser.parseSession(loadFixture('forum_index.html.gbk'));
+      expect(session.isLoggedIn, isFalse);
+    });
+
+    test('登录失败识别验证码', () {
+      const errorPage = '<html><body><div id="messagetext" class="alert_error">'
+          '<p>抱歉，验证码填写错误</p></div></body></html>';
+      final result = AccountParser.parseLoginResult(errorPage, statusCode: 200);
+      expect(result.success, isFalse);
+      expect(result.needSeccode, isTrue);
+      expect(result.message, contains('验证码'));
+    });
+
+    test('302 视为登录成功', () {
+      final result = AccountParser.parseLoginResult('', statusCode: 302, location: '/');
+      expect(result.success, isTrue);
+    });
+
+    test('提示页文本提取', () {
+      const notice = '<html><body><div id="messagetext" class="alert_info">'
+          '<p>您需要先登录才能继续本操作</p></div></body></html>';
+      expect(AccountParser.parseNotice(notice), contains('需要先登录'));
+    });
+  });
+}
