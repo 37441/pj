@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- 自适应图标背景（深色模式下同样不能缺，否则 aapt 链接失败）。 -->
+    <color name="ic_launcher_background">#1D6FD6</color>
     <!-- 与 lib/core/theme/app_color_scheme.dart 的 AppPalette.canvasDark 保持一致。 -->
     <color name="app_canvas">#FF0F1418</color>
 </resources>

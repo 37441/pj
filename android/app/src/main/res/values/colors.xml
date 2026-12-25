@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- 自适应图标背景（mipmap-anydpi-v26/v33 的 ic_launcher*.xml 引用）。 -->
+    <color name="ic_launcher_background">#1D6FD6</color>
     <!-- 与 lib/core/theme/app_color_scheme.dart 的 AppPalette.canvas 保持一致。 -->
     <color name="app_canvas">#FFF2F6FA</color>
 </resources>
