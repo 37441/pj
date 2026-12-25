@@ -57,6 +57,7 @@ class _ForumPageState extends State<ForumPage> {
           future: _future,
           builder: (context, snapshot) {
             final groups = snapshot.data;
+            final sections = _sectionize(groups ?? const <ForumGroup>[]);
             return StateView(
               loading: snapshot.connectionState == ConnectionState.waiting,
               error: snapshot.hasError ? snapshot.error : null,
@@ -64,8 +65,8 @@ class _ForumPageState extends State<ForumPage> {
               onRetry: _reload,
               child: ListView.builder(
                 padding: const EdgeInsets.only(bottom: 28),
-                itemCount: groups?.length ?? 0,
-                itemBuilder: (context, index) => _GroupSection(group: groups![index]),
+                itemCount: sections.length,
+                itemBuilder: (context, index) => _GroupSection(group: sections[index]),
               ),
             );
           },
@@ -73,6 +74,21 @@ class _ForumPageState extends State<ForumPage> {
       ),
     );
   }
+}
+
+/// 分组规范化：分区名拿不到或所有分区同名时，不强行分组，
+/// 直接把全部版块平铺成一个无标题分组（避免满屏「软件安全」）。
+List<ForumGroup> _sectionize(List<ForumGroup> groups) {
+  if (groups.isEmpty) return groups;
+  final names = groups.map((g) => g.name.trim()).toSet();
+  if (names.length > 1) return groups;
+  return <ForumGroup>[
+    ForumGroup(
+      gid: 0,
+      name: '',
+      boards: <ForumBoard>[for (final g in groups) ...g.boards],
+    ),
+  ];
 }
 
 /// 一个分组：组标题 + 双列版块卡片。
@@ -86,44 +102,47 @@ class _GroupSection extends StatelessWidget {
     final theme = Theme.of(context);
     final muted = theme.colorScheme.onSurfaceVariant.withAlpha(150);
     final boards = group.boards;
+    final title = group.name.trim();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 18, 16, 10),
-          child: Row(
-            children: [
-              Container(
-                width: 3,
-                height: 17,
-                decoration: BoxDecoration(
-                  color: AppColors.brand,
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Flexible(
-                child: Text(
-                  group.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w700,
+        if (title.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 18, 16, 10),
+            child: Row(
+              children: [
+                Container(
+                  width: 3,
+                  height: 17,
+                  decoration: BoxDecoration(
+                    color: AppColors.brand,
+                    borderRadius: BorderRadius.circular(2),
                   ),
                 ),
-              ),
-              const SizedBox(width: 8),
-              Text(
-                '${boards.length}',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: muted,
-                  fontWeight: FontWeight.w500,
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Text(
+                    title,
+                    maxLines: 2,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
                 ),
-              ),
-            ],
-          ),
-        ),
+                const SizedBox(width: 8),
+                Text(
+                  '${boards.length}',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: muted,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
+            ),
+          )
+        else
+          const SizedBox(height: 8),
         if (boards.isNotEmpty)
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -135,7 +154,7 @@ class _GroupSection extends StatelessWidget {
                 crossAxisCount: 2,
                 crossAxisSpacing: 12,
                 mainAxisSpacing: 12,
-                mainAxisExtent: 76,
+                mainAxisExtent: 88,
               ),
               itemCount: boards.length,
               itemBuilder: (context, i) => _BoardCard(board: boards[i]),
@@ -192,10 +211,12 @@ class _BoardCard extends StatelessWidget {
                   children: [
                     Text(
                       board.name,
-                      maxLines: 1,
+                      maxLines: 2,
+                      softWrap: true,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.bodyLarge?.copyWith(
                         fontSize: 15,
+                        height: 1.2,
                         fontWeight: FontWeight.w700,
                       ),
                     ),

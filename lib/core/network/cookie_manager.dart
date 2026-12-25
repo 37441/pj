@@ -61,6 +61,21 @@ class CookieManager {
     return names;
   }
 
+  /// 导出会发给主站的 cookie，`name=value` 形式，供原生 WebView 注入登录态。
+  ///
+  /// 同名 cookie 只取 jar 给出的第一个（loadForRequest 已经按域名/路径排好序），
+  /// 和 [headerFor] 的口径一致。
+  Future<List<String>> exportForWeb() async {
+    final cookies = await _jar.loadForRequest(Uri.parse('https://www.52pojie.cn/'));
+    final seen = <String>{};
+    final list = <String>[];
+    for (final c in cookies) {
+      if (c.value.isEmpty || !seen.add(c.name)) continue;
+      list.add('${c.name}=${c.value}');
+    }
+    return list;
+  }
+
   /// 退出登录：清空全部 cookie。
   Future<void> clear() async {
     await _jar.deleteAll();

@@ -5,6 +5,7 @@ import '../../core/network/cookie_manager.dart';
 import '../../core/network/forum_http_client.dart';
 import '../../core/utils/gbk_text.dart';
 import '../../core/utils/url_utils.dart';
+import '../../services/web_login_bridge.dart';
 import '../models/models.dart';
 import '../parsers/account_parser.dart';
 import '../parsers/forum_index_parser.dart';
@@ -266,20 +267,50 @@ class ForumApi {
   /// 再领取奖励（`do=draw`），结果在 draw 返回的提示页里。
   /// 两个请求都用 GET（Discuz 从 query 取参数；原站脚本用 PUT 也能通）。
   /// apply 的返回不作判定 —— 已签到时它同样会给出提示，以 draw 为准。
+  ///
+  /// 站点 WAF 对签到这类接口要求过 JS 挑战：Dio 拿到的会是 403 挑战页。
+  /// 这时改用系统 WebView 兜底（见 [_signViaWeb]）。
   Future<SignResult> signDaily() async {
     AppLog.i('sign', '开始签到（任务 id=2）');
-    await _client.get(
-      '/home.php',
-      query: {'mod': 'task', 'do': 'apply', 'id': '2'},
-      referer: AppConfig.baseUrl,
-    );
-    final draw = await _client.get(
-      '/home.php',
-      query: {'mod': 'task', 'do': 'draw', 'id': '2'},
-      referer: AppConfig.baseUrl,
-    );
-    final result = AccountParser.parseSignResult(draw.text);
-    AppLog.i('sign', '签到结果：${result.outcome} · ${result.message}');
+    try {
+      await _client.get(
+        '/home.php',
+        query: {'mod': 'task', 'do': 'apply', 'id': '2'},
+        referer: AppConfig.baseUrl,
+      );
+      final draw = await _client.get(
+        '/home.php',
+        query: {'mod': 'task', 'do': 'draw', 'id': '2'},
+        referer: AppConfig.baseUrl,
+      );
+      final result = AccountParser.parseSignResult(draw.text);
+      AppLog.i('sign', '签到结果：${result.outcome} · ${result.message}');
+      if (result.outcome != SignOutcome.failed) return result;
+      if (result.message != '签到失败：站点未返回提示') return result;
+      // 页面拿到了但不是 Discuz 提示页（多半是变了形的挑战页）：再走一次 WebView。
+      AppLog.w('sign', 'Dio 返回页面不含提示，改用 WebView 签到');
+      return _signViaWeb();
+    } on ApiException catch (error) {
+      if (!error.isWaf) rethrow;
+      AppLog.w('sign', 'Dio 被站点安全校验拦截，改用 WebView 签到', details: '$error');
+      return _signViaWeb();
+    }
+  }
+
+  /// WebView 兜底签到：把 cookie jar 的登录态注入系统 WebView，
+  /// 由真实浏览器跑过 WAF 挑战后依次请求 apply / draw，返回 draw 页 HTML。
+  Future<SignResult> _signViaWeb() async {
+    final cookies = await _cookies.exportForWeb();
+    final html = await WebLoginBridge.signViaWeb(cookies);
+    if (html == null) {
+      AppLog.w('sign', 'WebView 签到未拿到页面');
+      return const SignResult(
+        outcome: SignOutcome.failed,
+        message: '签到失败：站点安全校验未通过，请稍后重试',
+      );
+    }
+    final result = AccountParser.parseSignResult(html);
+    AppLog.i('sign', 'WebView 签到结果：${result.outcome} · ${result.message}');
     return result;
   }
 

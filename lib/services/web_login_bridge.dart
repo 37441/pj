@@ -36,6 +36,32 @@ abstract final class WebLoginBridge {
     }
   }
 
+  /// 在系统 WebView 里完成每日签到（task apply → task draw），返回 draw 页 HTML。
+  ///
+  /// 只在 Dio 被 WAF 挑战页 403 拦下时调用：挑战页要靠 JS 跑出 WAF cookie，
+  /// Dio 做不到，WebView 可以。
+  ///
+  /// [cookies] 是应用 cookie jar 导出的 `name=value` 列表，原生侧注入 WebView，
+  /// 保证 WebView 里带着当前登录态。
+  /// 用户取消或窗口异常时返回 null（不抛异常）。
+  static Future<String?> signViaWeb(List<String> cookies) async {
+    try {
+      final html = await _channel.invokeMethod<String>(
+        'signViaWeb',
+        <String, Object>{'cookies': cookies},
+      );
+      if (html == null || html.isEmpty) return null;
+      AppLog.i('sign', 'WebView 签到返回页面 ${html.length} 字符');
+      return html;
+    } on PlatformException catch (error) {
+      AppLog.w('sign', 'WebView 签到失败', details: '${error.code} ${error.message}');
+      return null;
+    } on MissingPluginException {
+      AppLog.w('sign', '当前平台不支持 WebView 签到');
+      return null;
+    }
+  }
+
   /// 把原生 WebView 回传的 `name=value; name2=value2` 解析成 Cookie 列表。
   ///
   /// 只取 `52pojie.cn` 域下有意义的项；WebView 的 Cookie 头不带属性，

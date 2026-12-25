@@ -177,8 +177,8 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
                     );
                   }
                   return SliverPadding(
-                    // 吸顶筛选条与第一张卡片之间留足空隙。
-                    padding: const EdgeInsets.fromLTRB(12, 14, 12, 96),
+                    // 吸顶筛选条与第一张卡片之间留足空隙（筛选条自身下留白 12 + 这里 16）。
+                    padding: const EdgeInsets.fromLTRB(12, 16, 12, 96),
                     sliver: SliverList.separated(
                       itemCount: threads.length,
                       separatorBuilder: (_, __) => const SizedBox(height: 12),
@@ -356,7 +356,7 @@ class _NoticeStrip extends StatelessWidget {
 /// 吸顶头部：分类标签（最新 / 回复 / 热门 / 精华）+ 板块筛选。
 ///
 /// 固定在滚动视图顶部（`pinned: true`），背景用页面底色盖住滚上来的卡片。
-/// 高度固定 100（标签栏 60 + 板块行 40），内部把字号缩放钳在 1.0，
+/// 高度固定 120（标签栏 72 = 60 + margin 4/8，板块行 48），内部把字号缩放钳在 1.0，
 /// 避免系统字体放大撑破固定高度。
 class _StickyToolbarDelegate extends SliverPersistentHeaderDelegate {
   const _StickyToolbarDelegate({
@@ -371,7 +371,7 @@ class _StickyToolbarDelegate extends SliverPersistentHeaderDelegate {
   final ValueChanged<GuideView> onViewChanged;
   final VoidCallback onBoardTap;
 
-  static const double _height = 100;
+  static const double _height = 120;
 
   @override
   double get minExtent => _height;
@@ -412,9 +412,9 @@ class _BoardFilterBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final active = boardName != null;
     return SizedBox(
-      height: 40,
+      height: 48,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 2, 12, 6),
+        padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
         child: Row(
           children: [
             GestureDetector(
@@ -488,12 +488,6 @@ class _BoardPick {
   final String? name;
 }
 
-class _SubBoardEntry {
-  const _SubBoardEntry(this.board);
-
-  final ForumBoard board;
-}
-
 /// 全版块选择面板：按版块分区展示，支持点击切换。
 class _BoardPickerSheet extends StatelessWidget {
   const _BoardPickerSheet({required this.groups, required this.selectedFid});
@@ -508,11 +502,9 @@ class _BoardPickerSheet extends StatelessWidget {
     for (final group in groups) {
       if (group.boards.isEmpty) continue;
       entries.add(group.name);
+      // 只列一级版块；子版块（如「脱壳破解求助区」）不在这里出现。
       for (final board in group.boards) {
         entries.add(board);
-        for (final sub in board.subBoards) {
-          entries.add(_SubBoardEntry(sub));
-        }
       }
     }
 
@@ -570,30 +562,18 @@ class _BoardPickerSheet extends StatelessWidget {
                       ),
                     );
                   }
-                  if (entry is ForumBoard) {
-                    final today = entry.todayCount;
-                    final subtitle = (today != null && today > 0)
-                        ? '今日 $today'
-                        : (entry.description?.isNotEmpty == true ? entry.description! : '进入版块');
-                    return _BoardTile(
-                      name: entry.name,
-                      subtitle: subtitle,
-                      selected: selectedFid == entry.fid,
-                      icon: Icons.forum_outlined,
-                      onTap: () => Navigator.of(context).pop(
-                        _BoardPick(fid: entry.fid, name: entry.name),
-                      ),
-                    );
-                  }
-                  final sub = (entry as _SubBoardEntry).board;
+                  final board = entry as ForumBoard;
+                  final today = board.todayCount;
+                  final subtitle = (today != null && today > 0)
+                      ? '今日 $today'
+                      : (board.description?.isNotEmpty == true ? board.description! : '进入版块');
                   return _BoardTile(
-                    name: sub.name,
-                    subtitle: '子版块',
-                    selected: selectedFid == sub.fid,
-                    icon: Icons.subdirectory_arrow_right_rounded,
-                    indent: true,
+                    name: board.name,
+                    subtitle: subtitle,
+                    selected: selectedFid == board.fid,
+                    icon: Icons.forum_outlined,
                     onTap: () => Navigator.of(context).pop(
-                      _BoardPick(fid: sub.fid, name: sub.name),
+                      _BoardPick(fid: board.fid, name: board.name),
                     ),
                   );
                 },
@@ -613,7 +593,6 @@ class _BoardTile extends StatelessWidget {
     required this.selected,
     required this.icon,
     required this.onTap,
-    this.indent = false,
   });
 
   final String name;
@@ -621,14 +600,13 @@ class _BoardTile extends StatelessWidget {
   final bool selected;
   final IconData icon;
   final VoidCallback onTap;
-  final bool indent;
 
   @override
   Widget build(BuildContext context) {
     return InkWell(
       onTap: onTap,
       child: Padding(
-        padding: EdgeInsets.fromLTRB(indent ? 38 : 18, 10, 18, 10),
+        padding: const EdgeInsets.fromLTRB(18, 10, 18, 10),
         child: Row(
           children: [
             Icon(icon, size: 18, color: selected ? AppColors.brand : AppColors.textMuted),

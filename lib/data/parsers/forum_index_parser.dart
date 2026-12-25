@@ -40,13 +40,32 @@ abstract final class ForumIndexParser {
   /// 分区标题在 `category_N` 之前的兄弟 `bm_h` 里：
   /// `<h2><a href="forum.php?gid=1">【 软件安全 】</a></h2>`。
   static String _groupName(dom.Element category) {
-    final header = category.parent;
-    if (header == null) return '';
-    // 向上找到包含标题的容器（bm / bmw）。
-    final container = category.parent?.parent ?? header;
-    for (final h2 in container.querySelectorAll('h2')) {
-      for (final a in h2.querySelectorAll('a[href*="gid="]')) {
+    // 分区标题在 category 紧邻的前一个兄弟节点里：
+    // <div class="bm bmw cl"><div class="bm_h cl"><h2><a href="forum.php?gid=49">【 病毒分析 】</a></h2>…
+    // <div id="category_49">…
+    // 以前往 parent.parent 找，会扫到整页第一个 h2，所有分组都成了「软件安全」。
+    dom.Element? node = category.previousElementSibling;
+    while (node != null) {
+      final anchor = node.localName == 'h2'
+          ? node.querySelector('a[href*="gid="]')
+          : node.querySelector('h2 a[href*="gid="]');
+      if (anchor != null) {
+        final text = HtmlUtils.text(anchor);
+        if (text.isNotEmpty) return text;
+      }
+      node = node.previousElementSibling;
+    }
+    // 兜底：同一分区容器（父节点）内，当前 category 之前的第一个 gid 标题。
+    final siblings = category.parent?.children;
+    if (siblings == null) return '';
+    for (final sibling in siblings) {
+      if (identical(sibling, category)) break;
+      for (final a in sibling.querySelectorAll('a[href*="gid="]')) {
         final text = HtmlUtils.text(a);
+        if (text.isNotEmpty) return text;
+      }
+      if (sibling.localName == 'a' && (sibling.attributes['href'] ?? '').contains('gid=')) {
+        final text = HtmlUtils.text(sibling);
         if (text.isNotEmpty) return text;
       }
     }
