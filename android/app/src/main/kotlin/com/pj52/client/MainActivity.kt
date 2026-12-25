@@ -76,7 +76,7 @@ class MainActivity : FlutterActivity() {
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode == REQUEST_WEB_LOGIN) {
-            finishLogin(requestCode, resultCode, data)
+            finishLogin(resultCode, data)
             return
         }
         if (requestCode == REQUEST_WEB_SIGN) {
@@ -84,7 +84,7 @@ class MainActivity : FlutterActivity() {
         }
     }
 
-    private fun finishLogin(requestCode: Int, resultCode: Int, data: Intent?) {
+    private fun finishLogin(resultCode: Int, data: Intent?) {
         val result = pendingLoginResult ?: return
         pendingLoginResult = null
 
