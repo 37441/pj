@@ -1,8 +1,10 @@
 import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
+import 'core/theme/app_system_ui.dart';
 import 'core/theme/app_theme.dart';
 import 'pages/forum_page.dart';
 import 'pages/home_page.dart';
@@ -14,7 +16,19 @@ import 'widgets/state_view.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // 首帧前先定下状态栏样式（透明/画布色 + 深色图标），
+  // 不然首页没有 AppBar，会退回主题默认的 #424242 灰条。
+  SystemChrome.setSystemUIOverlayStyle(AppSystemUi.styleFor(Brightness.light));
   runApp(const BootstrapApp());
+}
+
+/// 给所有页面统一套一层状态栏样式；带 AppBar 的页面会用自己更靠内的
+/// [AnnotatedRegion] 覆盖，首页这种没有 AppBar 的页面就落到这层。
+Widget _systemUiBuilder(BuildContext context, Widget? child) {
+  return AnnotatedRegion<SystemUiOverlayStyle>(
+    value: AppSystemUi.styleFor(Theme.of(context).brightness),
+    child: child ?? const SizedBox.shrink(),
+  );
 }
 
 /// 启动壳：先建 [AppState]（恢复 cookie / 登录态），再进主界面。
@@ -36,6 +50,7 @@ class _BootstrapAppState extends State<BootstrapApp> {
         if (snapshot.hasError) {
           return MaterialApp(
             debugShowCheckedModeBanner: false,
+            builder: _systemUiBuilder,
             home: Scaffold(
               body: StateView(
                 error: snapshot.error,
@@ -48,6 +63,7 @@ class _BootstrapAppState extends State<BootstrapApp> {
           return MaterialApp(
             debugShowCheckedModeBanner: false,
             theme: AppTheme.light(),
+            builder: _systemUiBuilder,
             home: const Scaffold(
               body: Center(child: CircularProgressIndicator(strokeWidth: 2.4)),
             ),
@@ -88,9 +104,12 @@ class Pj52App extends StatelessWidget {
               // 全局字号缩放：正文可读性对论坛类应用很关键。
               final scale = state.settings.fontScale;
               final media = MediaQuery.of(context);
-              return MediaQuery(
-                data: media.copyWith(textScaler: TextScaler.linear(scale)),
-                child: child ?? const SizedBox.shrink(),
+              return _systemUiBuilder(
+                context,
+                MediaQuery(
+                  data: media.copyWith(textScaler: TextScaler.linear(scale)),
+                  child: child ?? const SizedBox.shrink(),
+                ),
               );
             },
             home: const MainShell(),

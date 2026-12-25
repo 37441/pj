@@ -107,6 +107,28 @@ class ThreadSummary {
   final int? heat;
 
   String get url => 'https://www.52pojie.cn/thread-$tid-1-1.html';
+
+  /// 只覆盖需要改的字段；其余原样保留。
+  ThreadSummary copyWith({bool? isDigest}) => ThreadSummary(
+        tid: tid,
+        title: title,
+        fid: fid,
+        forumName: forumName,
+        author: author,
+        authorId: authorId,
+        typeName: typeName,
+        createTime: createTime,
+        lastPoster: lastPoster,
+        lastPostTime: lastPostTime,
+        replies: replies,
+        views: views,
+        isSticky: isSticky,
+        isDigest: isDigest ?? this.isDigest,
+        hasAttachment: hasAttachment,
+        isClosed: isClosed,
+        reward: reward,
+        heat: heat,
+      );
 }
 
 /// 主题列表 + 分页。

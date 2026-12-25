@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:drawable="?android:colorBackground" />
+    <!-- 启动底色跟应用画布一致，避免白/灰闪屏；values-night 下自动换成深色。 -->
+    <item android:drawable="@color/app_canvas" />
 </layer-list>

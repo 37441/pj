@@ -77,6 +77,9 @@ class ForumApi {
   }
 
   /// 导读：最新发表 / 最新回复 / 热门。
+  ///
+  /// 注意：`mod=guide` 不支持按版块过滤（实测带 `fid=` 仍返回全站帖子），
+  /// 所以首页的板块筛选走 [fetchBoardThreads]。
   Future<ThreadListResult> fetchGuide({GuideView view = GuideView.newThread, int page = 1}) async {
     final response = await _client.get(
       '/forum.php',
@@ -87,6 +90,43 @@ class ForumApi {
       },
     );
     return ThreadListParser.parse(response.text);
+  }
+
+  /// 版块列表（首页板块筛选用）：按 `forumdisplay` 抓该版块的帖子。
+  ///
+  /// [view] 映射成版块列表的排序 / 筛选参数：
+  /// - 最新 → `orderby=dateline`
+  /// - 回复 → `orderby=replies`
+  /// - 热门 → `orderby=heats`
+  /// - 精华 → `filter=digest`
+  Future<ThreadListResult> fetchBoardThreads({
+    required int fid,
+    GuideView view = GuideView.newThread,
+    int page = 1,
+  }) async {
+    final response = await _client.get(
+      '/forum.php',
+      query: {
+        'mod': 'forumdisplay',
+        'fid': '$fid',
+        ...view.boardQuery,
+        if (page > 1) 'page': '$page',
+      },
+      referer: '${AppConfig.baseUrl}/forum-$fid-1.html',
+    );
+    final result = ThreadListParser.parse(response.text);
+    if (view == GuideView.digest) {
+      // 精华筛选页不渲染精华图标，解析器识别不到 isDigest，这里直接补标。
+      return ThreadListResult(
+        threads: [
+          for (final thread in result.threads)
+            thread.isDigest ? thread : thread.copyWith(isDigest: true),
+        ],
+        page: result.page,
+        forumName: result.forumName,
+      );
+    }
+    return result;
   }
 
   // -------------------------------------------------------------------------
@@ -295,6 +335,17 @@ class ForumApi {
   String gbkQuery(String text) => GbkText.encodeQueryComponent(text);
 }
 
+/// 首页板块筛选项。fid 对应站点版块地址 `forum-<fid>-1.html`。
+enum HomeBoard {
+  reward(8, '悬赏问答区'),
+  software(16, '精品软件区');
+
+  const HomeBoard(this.fid, this.label);
+
+  final int fid;
+  final String label;
+}
+
 /// 导读视图。
 enum GuideView {
   newThread('newthread', '最新发表'),
@@ -306,4 +357,15 @@ enum GuideView {
 
   final String queryValue;
   final String label;
+
+  /// 映射成 `mod=forumdisplay` 的排序 / 筛选参数。
+  ///
+  /// 实测（2026-12）：`orderby=dateline|replies|heats` 与 `filter=digest`
+  /// 对 fid=8 / fid=16 都生效；`filter=digest&digest=1` 反而返回空页。
+  Map<String, String> get boardQuery => switch (this) {
+    GuideView.newThread => const {'orderby': 'dateline'},
+    GuideView.newReply => const {'orderby': 'replies'},
+    GuideView.hot => const {'orderby': 'heats'},
+    GuideView.digest => const {'filter': 'digest'},
+  };
 }

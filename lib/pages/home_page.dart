@@ -23,6 +23,9 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin {
   GuideView _view = GuideView.newThread;
+
+  /// 板块筛选；null 表示全部板块（走全站导读）。
+  HomeBoard? _board;
   late Future<ThreadListResult> _future;
 
   List<PortalItem> _notices = const [];
@@ -34,9 +37,12 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
     _loadNotices();
   }
 
-  Future<ThreadListResult> _load() async {
+  Future<ThreadListResult> _load() {
     final api = AppScope.read(context).api;
-    return api.fetchGuide(view: _view);
+    final board = _board;
+    if (board == null) return api.fetchGuide(view: _view);
+    // 选中板块后：最新 / 回复 / 热门 / 精华 映射成该版块的排序与精华筛选。
+    return api.fetchBoardThreads(fid: board.fid, view: _view);
   }
 
   Future<void> _loadNotices() async {
@@ -65,6 +71,14 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
     });
   }
 
+  void _switchBoard(HomeBoard? board) {
+    if (board == _board) return;
+    setState(() {
+      _board = board;
+      _future = _load();
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -78,8 +92,15 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
               SliverToBoxAdapter(child: _Header(onSearch: () => _openSearch(context))),
               if (_notices.isNotEmpty)
                 SliverToBoxAdapter(child: _NoticeStrip(items: _notices)),
-              SliverToBoxAdapter(
-                child: _SegmentBar(current: _view, onChanged: _switchView),
+              // 标签栏 + 板块筛选吸顶：滚动时固定，只有下方帖子列表滚动。
+              SliverPersistentHeader(
+                pinned: true,
+                delegate: _StickyToolbarDelegate(
+                  view: _view,
+                  board: _board,
+                  onViewChanged: _switchView,
+                  onBoardChanged: _switchBoard,
+                ),
               ),
               FutureBuilder<ThreadListResult>(
                 future: _future,
@@ -105,9 +126,13 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
                   }
                   final threads = snapshot.data?.threads ?? const <ThreadSummary>[];
                   if (threads.isEmpty) {
-                    return const SliverFillRemaining(
+                    final board = _board;
+                    return SliverFillRemaining(
                       hasScrollBody: false,
-                      child: StateView(isEmpty: true, emptyText: '这个分类暂时没有内容'),
+                      child: StateView(
+                        isEmpty: true,
+                        emptyText: board == null ? '这个分类暂时没有内容' : '${board.label}暂时没有内容',
+                      ),
                     );
                   }
                   return SliverPadding(
@@ -286,6 +311,162 @@ class _NoticeStrip extends StatelessWidget {
   }
 }
 
+/// 吸顶头部：分类标签（最新 / 回复 / 热门 / 精华）+ 板块筛选。
+///
+/// 固定在滚动视图顶部（`pinned: true`），背景用页面底色盖住滚上来的卡片。
+/// 高度固定 100（标签栏 60 + 板块行 40），内部把字号缩放钳在 1.0，
+/// 避免系统字体放大撑破固定高度。
+class _StickyToolbarDelegate extends SliverPersistentHeaderDelegate {
+  const _StickyToolbarDelegate({
+    required this.view,
+    required this.board,
+    required this.onViewChanged,
+    required this.onBoardChanged,
+  });
+
+  final GuideView view;
+  final HomeBoard? board;
+  final ValueChanged<GuideView> onViewChanged;
+  final ValueChanged<HomeBoard?> onBoardChanged;
+
+  static const double _height = 100;
+
+  @override
+  double get minExtent => _height;
+
+  @override
+  double get maxExtent => _height;
+
+  @override
+  Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) {
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.0,
+      child: Container(
+        height: _height,
+        color: AppColors.lightBackground,
+        child: Column(
+          children: [
+            _SegmentBar(current: view, onChanged: onViewChanged),
+            _BoardFilterBar(board: board, onChanged: onBoardChanged),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  bool shouldRebuild(covariant _StickyToolbarDelegate oldDelegate) =>
+      oldDelegate.view != view || oldDelegate.board != board;
+}
+
+/// 板块筛选：胶囊下拉按钮，选项为「全部板块 / 悬赏问答区 / 精品软件区」。
+class _BoardFilterBar extends StatelessWidget {
+  const _BoardFilterBar({required this.board, required this.onChanged});
+
+  final HomeBoard? board;
+  final ValueChanged<HomeBoard?> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final selected = board;
+    final active = selected != null;
+    return SizedBox(
+      height: 40,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 2, 12, 6),
+        child: Row(
+          children: [
+            PopupMenuButton<HomeBoard?>(
+              tooltip: '筛选板块',
+              initialValue: selected,
+              position: PopupMenuPosition.under,
+              offset: const Offset(0, 6),
+              color: Colors.white,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              onSelected: onChanged,
+              itemBuilder: (context) => [
+                for (final item in <HomeBoard?>[null, ...HomeBoard.values])
+                  PopupMenuItem<HomeBoard?>(
+                    value: item,
+                    height: 42,
+                    child: Row(
+                      children: [
+                        Icon(
+                          item == null ? Icons.apps_rounded : Icons.forum_outlined,
+                          size: 18,
+                          color: item == selected ? AppColors.brand : AppColors.textMuted,
+                        ),
+                        const SizedBox(width: 10),
+                        Text(
+                          item?.label ?? '全部板块',
+                          style: TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: item == selected ? FontWeight.w600 : FontWeight.w500,
+                            color: item == selected ? AppColors.brand : AppColors.textBody,
+                          ),
+                        ),
+                        const Spacer(),
+                        if (item == selected)
+                          const Icon(Icons.check_rounded, size: 18, color: AppColors.brand),
+                      ],
+                    ),
+                  ),
+              ],
+              child: Container(
+                height: 32,
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                decoration: BoxDecoration(
+                  color: active ? AppColors.brandSoft : Colors.white,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: active ? AppColors.brand : AppColors.lightBorder,
+                  ),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.filter_alt_outlined,
+                      size: 15,
+                      color: active ? AppColors.brand : AppColors.textBody,
+                    ),
+                    const SizedBox(width: 5),
+                    Text(
+                      selected?.label ?? '板块筛选',
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                        color: active ? AppColors.brand : AppColors.textBody,
+                      ),
+                    ),
+                    const SizedBox(width: 1),
+                    Icon(
+                      Icons.expand_more_rounded,
+                      size: 17,
+                      color: active ? AppColors.brand : AppColors.textMuted,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            if (active) ...[
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  '仅看「${selected.label}」的最新 / 精华',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 11.5, color: AppColors.textMuted),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// 分类筛选：白底圆角容器，4 个选项平分。
 class _SegmentBar extends StatelessWidget {
   const _SegmentBar({required this.current, required this.onChanged});
@@ -309,8 +490,10 @@ class _SegmentBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // 固定高度（= 4 + 6 + 1 + 34 + 1 + 6 + 8 = 60），供吸顶头部计算总高度。
     return Container(
-      margin: const EdgeInsets.fromLTRB(12, 4, 12, 12),
+      height: 60,
+      margin: const EdgeInsets.fromLTRB(12, 4, 12, 8),
       padding: const EdgeInsets.all(6),
       decoration: BoxDecoration(
         color: Colors.white,
@@ -322,10 +505,12 @@ class _SegmentBar extends StatelessWidget {
           for (final (view, icon) in _items)
             Expanded(
               child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
                 onTap: () => onChanged(view),
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 160),
-                  padding: const EdgeInsets.symmetric(vertical: 9),
+                  height: 34,
+                  alignment: Alignment.center,
                   decoration: BoxDecoration(
                     color: view == current ? AppColors.pillActive : Colors.transparent,
                     borderRadius: BorderRadius.circular(10),
