@@ -4,6 +4,8 @@ import 'package:cookie_jar/cookie_jar.dart';
 import 'package:dio/dio.dart';
 import 'package:path_provider/path_provider.dart';
 
+import 'cookie_header.dart';
+
 /// Cookie 管理。
 ///
 /// Discuz 的登录态完全靠 cookie（`htVC_2132_auth` / `htVC_2132_saltkey`），
@@ -48,6 +50,17 @@ class CookieManager {
     return cookies.any((c) => c.name.endsWith('_auth') && c.value.isNotEmpty);
   }
 
+  /// 列出当前 jar 里会发给 [uri] 的 cookie 名（按去重后的请求头口径）。
+  Future<List<String>> namesFor(Uri uri) async {
+    final cookies = await _jar.loadForRequest(uri);
+    final seen = <String>{};
+    final names = <String>[];
+    for (final c in cookies) {
+      if (seen.add(c.name)) names.add(c.name);
+    }
+    return names;
+  }
+
   /// 退出登录：清空全部 cookie。
   Future<void> clear() async {
     await _jar.deleteAll();
@@ -58,19 +71,20 @@ class CookieManager {
   /// 用于网页登录成功后把 WebView 的 cookie 搬进应用自己的 jar：
   /// 原生侧只能拿到「Cookie 请求头」这一个形态（属性已丢），
   /// 所以统一按站点主域 `.52pojie.cn` + `/` 落库。
+  ///
+  /// **整份替换**：先清空旧 cookie 再写。之前每次登录成功都往 jar 里
+  /// 追加一份新的，于是同一个名字在 `www.52pojie.cn`（host 桶）和
+  /// `.52pojie.cn`（domain 桶）各留一份；请求时 host 桶先出、domain 桶
+  /// 后出，`Cookie` 头里出现两个 `htVC_2132_saltkey`，PHP 取第一个（旧的），
+  /// auth 解不开，于是「已拿到凭据但站点未确认登录」。
   Future<void> saveHeader(
     String header, {
     String uri = 'https://www.52pojie.cn/',
   }) async {
+    final folded = foldCookieHeader(header);
+    if (folded.isEmpty) return;
     final cookies = <Cookie>[];
-    for (final raw in header.split(';')) {
-      final part = raw.trim();
-      if (part.isEmpty) continue;
-      final index = part.indexOf('=');
-      if (index <= 0) continue;
-      final name = part.substring(0, index).trim();
-      final value = part.substring(index + 1).trim();
-      if (name.isEmpty || value.isEmpty) continue;
+    folded.forEach((name, value) {
       try {
         cookies.add(
           Cookie(name, value)
@@ -80,8 +94,9 @@ class CookieManager {
       } catch (_) {
         // 跳过非法项：一条坏 cookie 不该让整次登录失败。
       }
-    }
+    });
     if (cookies.isEmpty) return;
+    await _jar.deleteAll();
     await _jar.saveFromResponse(Uri.parse(uri), cookies);
   }
 
@@ -90,7 +105,7 @@ class CookieManager {
     final cookies = await _jar.loadForRequest(Uri.parse(url));
     if (cookies.isEmpty) return const {};
     return {
-      'Cookie': cookies.map((c) => '${c.name}=${c.value}').join('; '),
+      'Cookie': buildCookieHeader(cookies),
     };
   }
 
@@ -101,7 +116,7 @@ class CookieManager {
   Future<String> headerFor(Uri uri) async {
     final cookies = await _jar.loadForRequest(uri);
     if (cookies.isEmpty) return '';
-    return cookies.map((c) => '${c.name}=${c.value}').join('; ');
+    return buildCookieHeader(cookies);
   }
 }
 
@@ -118,7 +133,7 @@ class ForumCookieInterceptor extends Interceptor {
   void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
     _jar.loadForRequest(options.uri).then((cookies) {
       if (cookies.isNotEmpty) {
-        options.headers['Cookie'] = cookies.map((c) => '${c.name}=${c.value}').join('; ');
+        options.headers['Cookie'] = buildCookieHeader(cookies);
       }
       handler.next(options);
     }).catchError((Object error, StackTrace stack) {
