@@ -3,10 +3,11 @@ import 'package:flutter/material.dart';
 import '../core/app_routes.dart';
 import '../core/config/app_config.dart';
 import '../core/theme/app_theme.dart';
-import '../core/utils/link_launcher.dart';
+import '../data/models/models.dart';
 import '../services/app_state.dart';
 import '../widgets/site_image.dart';
 import '../widgets/state_view.dart';
+import 'search_page.dart';
 
 /// 我的：登录态卡片 + 功能入口。
 class MePage extends StatelessWidget {
@@ -44,7 +45,9 @@ class MePage extends StatelessWidget {
                     icon: Icons.search_outlined,
                     title: '站内搜索',
                     subtitle: loggedIn ? '搜索帖子' : '需要登录后使用',
-                    onTap: () => _toast(context, '请在底部「搜索」页搜索'),
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(builder: (_) => const SearchPage()),
+                    ),
                   ),
                   const Divider(height: 1, indent: 56),
                   _EntryTile(
@@ -52,20 +55,6 @@ class MePage extends StatelessWidget {
                     title: '设置',
                     subtitle: '主题、字号、关于',
                     onTap: () => Navigator.of(context).push(AppRoutes.settings()),
-                  ),
-                  const Divider(height: 1, indent: 56),
-                  _EntryTile(
-                    icon: Icons.bug_report_outlined,
-                    title: '运行日志',
-                    subtitle: '出错时在这里看原因',
-                    onTap: () => Navigator.of(context).push(AppRoutes.logs()),
-                  ),
-                  const Divider(height: 1, indent: 56),
-                  _EntryTile(
-                    icon: Icons.open_in_browser,
-                    title: '访问网页版',
-                    subtitle: AppConfig.siteHost,
-                    onTap: () => openWithSystem(AppConfig.baseUrl),
                   ),
                 ],
               ),
@@ -90,12 +79,6 @@ class MePage extends StatelessWidget {
         ),
       ),
     );
-  }
-
-  void _toast(BuildContext context, String text) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(text)));
   }
 }
 
@@ -143,6 +126,8 @@ class _ProfileCard extends StatelessWidget {
               onPressed: () async {
                 await Navigator.of(context).push(AppRoutes.login());
                 await state.refreshSession();
+                // 登录成功后顺手补一次今日签到（自动签到开着才生效）。
+                await state.maybeAutoSign();
               },
               child: const Text('登录'),
             ),
@@ -207,9 +192,15 @@ class _ProfileCard extends StatelessWidget {
               ),
             ],
           ),
+          if (_hasCredits(state) || state.profileLoading) ...[
+            const SizedBox(height: 14),
+            _CreditBar(state: state),
+          ],
           const SizedBox(height: 14),
           Row(
             children: [
+              Expanded(child: _SignButton(state: state)),
+              const SizedBox(width: 10),
               Expanded(
                 child: OutlinedButton.icon(
                   onPressed: () async {
@@ -247,6 +238,149 @@ class _ProfileCard extends StatelessWidget {
         ],
       ),
     );
+  }
+}
+
+/// 是否已有可展示的积分项（吾爱币、贡献值等）。
+bool _hasCredits(AppState state) {
+  final profile = state.myProfile;
+  return profile != null &&
+      (profile.extraCredits.isNotEmpty || (profile.credits ?? '').isNotEmpty);
+}
+
+/// 账号积分栏：登录后展示「吾爱币 / 贡献值 / 热心值」等。
+class _CreditBar extends StatelessWidget {
+  const _CreditBar({required this.state});
+
+  final AppState state;
+
+  static const _preferredOrder = <String>[
+    '吾爱币',
+    '威望',
+    '贡献值',
+    '热心值',
+    '悬赏值',
+    '采纳率',
+    '违规',
+    '积分',
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final profile = state.myProfile;
+    final items = <MapEntry<String, String>>[];
+    if (profile != null) {
+      if (profile.extraCredits.isNotEmpty) {
+        final keys = profile.extraCredits.keys.toList()
+          ..sort((a, b) {
+            final ia = _preferredOrder.indexOf(a);
+            final ib = _preferredOrder.indexOf(b);
+            return (ia < 0 ? 99 : ia).compareTo(ib < 0 ? 99 : ib);
+          });
+        for (final k in keys) {
+          items.add(MapEntry(k, profile.extraCredits[k] ?? '—'));
+        }
+      } else if ((profile.credits ?? '').isNotEmpty) {
+        items.add(MapEntry('积分', profile.credits!));
+      }
+    }
+
+    if (items.isEmpty) {
+      return Row(
+        children: [
+          const SizedBox(
+            width: 14,
+            height: 14,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          ),
+          const SizedBox(width: 8),
+          Text(
+            '正在读取账号积分…',
+            style: theme.textTheme.bodySmall?.copyWith(color: theme.hintColor),
+          ),
+        ],
+      );
+    }
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: AppColors.brand.withAlpha(14),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Wrap(
+        spacing: 16,
+        runSpacing: 8,
+        children: [
+          for (final item in items)
+            Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  item.value,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.brand,
+                  ),
+                ),
+                Text(
+                  item.key,
+                  style: theme.textTheme.labelSmall?.copyWith(color: theme.hintColor),
+                ),
+              ],
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 每日签到按钮：未签显示「每日签到」，签到后变为「今日已签到」。
+class _SignButton extends StatelessWidget {
+  const _SignButton({required this.state});
+
+  final AppState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final signed = state.signedToday;
+    final signing = state.signing;
+    return FilledButton.icon(
+      onPressed: signing ? null : () => _sign(context),
+      icon: signing
+          ? const SizedBox(
+              width: 16,
+              height: 16,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
+          : Icon(
+              signed ? Icons.check_circle_outline : Icons.event_available_outlined,
+              size: 18,
+            ),
+      label: Text(signed ? '今日已签到' : '每日签到'),
+    );
+  }
+
+  Future<void> _sign(BuildContext context) async {
+    final result = await state.signDaily();
+    if (!context.mounted) return;
+    final text = switch (result.outcome) {
+      SignOutcome.success =>
+        result.message.trim().isEmpty ? '签到成功' : result.message.trim(),
+      SignOutcome.alreadySigned => '今日已签到',
+      SignOutcome.notLoggedIn => '登录已失效，请重新登录',
+      SignOutcome.failed => result.message.trim().isEmpty ? '签到失败' : result.message.trim(),
+    };
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(text)));
+    // 签到成功会加积分，顺手刷新一次账号信息。
+    if (result.outcome == SignOutcome.success) {
+      await state.loadMyProfile(force: true);
+    }
   }
 }
 

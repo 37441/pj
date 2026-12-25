@@ -30,6 +30,8 @@ class SettingsPage extends StatelessWidget {
                   children: [
                     _ThemeModeTile(settings: settings),
                     const Divider(height: 1, indent: 16),
+                    _TintTile(settings: settings),
+                    const Divider(height: 1, indent: 16),
                     _FontScaleTile(settings: settings),
                   ],
                 ),
@@ -51,6 +53,13 @@ class SettingsPage extends StatelessWidget {
                       onChanged: settings.setShowSignature,
                       title: const Text('显示签名'),
                       subtitle: const Text('当前解析器未提取签名，开启暂无效果'),
+                    ),
+                    const Divider(height: 1, indent: 16),
+                    SwitchListTile(
+                      value: settings.autoSign,
+                      onChanged: settings.setAutoSign,
+                      title: const Text('每日自动签到'),
+                      subtitle: const Text('每天首次打开且已登录时自动完成签到'),
                     ),
                   ],
                 ),
@@ -89,7 +98,7 @@ class SettingsPage extends StatelessWidget {
                     const ListTile(
                       leading: Icon(Icons.info_outline),
                       title: Text('版本'),
-                      subtitle: Text('1.0.0'),
+                      subtitle: Text(AppConfig.appVersion),
                     ),
                     const Divider(height: 1, indent: 16),
                     ListTile(
@@ -192,6 +201,85 @@ class _ThemeModeTile extends StatelessWidget {
           ),
         );
         if (picked != null) await settings.setThemeMode(picked);
+      },
+    );
+  }
+}
+
+/// 主题色选择：海洋蓝 / 松石绿 / 暖阳橙 / 樱粉 / 暮紫 / 石墨蓝。
+class _TintTile extends StatelessWidget {
+  const _TintTile({required this.settings});
+
+  final SettingsService settings;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final current = settings.themeTint;
+    return ListTile(
+      leading: const Icon(Icons.palette_outlined),
+      title: const Text('主题色'),
+      subtitle: const Text('影响按钮、选中态与强调色'),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 14,
+            height: 14,
+            decoration: BoxDecoration(
+              color: current.brand,
+              shape: BoxShape.circle,
+            ),
+          ),
+          const SizedBox(width: 6),
+          Text(current.label, style: theme.textTheme.bodyMedium),
+          const SizedBox(width: 2),
+          const Icon(Icons.chevron_right),
+        ],
+      ),
+      onTap: () async {
+        final picked = await showModalBottomSheet<AppThemeTint>(
+          context: context,
+          showDragHandle: true,
+          builder: (sheetContext) {
+            final active = settings.themeTint;
+            final sheetTheme = Theme.of(sheetContext);
+            return SafeArea(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 4),
+                    child: Text(
+                      '主题色',
+                      style: sheetTheme.textTheme.titleMedium
+                          ?.copyWith(fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                  for (final tint in AppThemeTint.all)
+                    ListTile(
+                      leading: Container(
+                        width: 28,
+                        height: 28,
+                        decoration: BoxDecoration(
+                          color: tint.brand,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: tint.tint, width: 3),
+                        ),
+                      ),
+                      title: Text(tint.label),
+                      trailing: tint.id == active.id
+                          ? Icon(Icons.check_circle, color: tint.brand)
+                          : null,
+                      onTap: () => Navigator.of(sheetContext).pop(tint),
+                    ),
+                  const SizedBox(height: 8),
+                ],
+              ),
+            );
+          },
+        );
+        if (picked != null) await settings.setThemeTint(picked);
       },
     );
   }

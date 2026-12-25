@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../core/theme/app_theme.dart';
+
 /// 本地设置。全部走 SharedPreferences，键名集中在这里，避免散落。
 class SettingsService extends ChangeNotifier {
   SettingsService._(this._prefs);
@@ -9,16 +11,21 @@ class SettingsService extends ChangeNotifier {
 
   static Future<SettingsService> create() async {
     final prefs = await SharedPreferences.getInstance();
+    // 主题色要在首帧前生效，否则第一帧会闪一下默认色。
+    AppColors.applyTint(AppThemeTint.byId(prefs.getString(_kThemeTint)));
     return SettingsService._(prefs);
   }
 
   static const _kDarkMode = 'dark_mode';
+  static const _kThemeTint = 'theme_tint';
   static const _kFontScale = 'font_scale';
   static const _kImageQuality = 'image_quality';
   static const _kShowSignature = 'show_signature';
   static const _kLastFid = 'last_fid';
   static const _kGuideView = 'guide_view';
   static const _kVerboseLog = 'verbose_log';
+  static const _kAutoSign = 'auto_sign';
+  static const _kLastSignDate = 'last_sign_date';
 
   /// 深色模式：跟随系统 / 强制浅色 / 强制深色。
   ThemeMode get themeMode {
@@ -36,6 +43,15 @@ class SettingsService extends ChangeNotifier {
       ThemeMode.dark => 'dark',
       ThemeMode.system => 'system',
     });
+    notifyListeners();
+  }
+
+  /// 主题色（海洋蓝 / 松石绿 / 暖阳橙 / 樱粉 / 暮紫 / 石墨蓝）。
+  AppThemeTint get themeTint => AppThemeTint.byId(_prefs.getString(_kThemeTint));
+
+  Future<void> setThemeTint(AppThemeTint tint) async {
+    await _prefs.setString(_kThemeTint, tint.id);
+    AppColors.applyTint(tint);
     notifyListeners();
   }
 
@@ -88,5 +104,20 @@ class SettingsService extends ChangeNotifier {
   Future<void> setVerboseLog(bool value) async {
     await _prefs.setBool(_kVerboseLog, value);
     notifyListeners();
+  }
+
+  /// 每日首开自动签到（默认开启）。
+  bool get autoSign => _prefs.getBool(_kAutoSign) ?? true;
+
+  Future<void> setAutoSign(bool value) async {
+    await _prefs.setBool(_kAutoSign, value);
+    notifyListeners();
+  }
+
+  /// 最近一次签到（成功或已签过）的本地日期，格式 `yyyy-MM-dd`。
+  String? get lastSignDate => _prefs.getString(_kLastSignDate);
+
+  Future<void> setLastSignDate(String date) async {
+    await _prefs.setString(_kLastSignDate, date);
   }
 }

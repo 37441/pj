@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
@@ -88,6 +90,7 @@ class AppState extends ChangeNotifier {
     }
     _sessionLoaded = true;
     notifyListeners();
+    if (_session.isLoggedIn) unawaited(loadMyProfile());
   }
 
   Future<void> login({
@@ -130,11 +133,101 @@ class AppState extends ChangeNotifier {
     AppLog.i('auth', '退出登录');
     await api.logout();
     _session = SessionInfo.anonymous;
+    _myProfile = null;
     notifyListeners();
+  }
+
+  // -------------------------------------------------------------------------
+  // 账号信息（吾爱币 / 贡献值 等）
+  // -------------------------------------------------------------------------
+
+  UserProfile? _myProfile;
+  UserProfile? get myProfile => _myProfile;
+
+  bool _profileLoading = false;
+  bool get profileLoading => _profileLoading;
+
+  /// 拉取当前账号的资料页，拿积分体系（吾爱币、贡献值、热心值…）。
+  ///
+  /// 游客拿不到资料页，未登录直接返回；失败只记日志，不打断 UI。
+  Future<void> loadMyProfile({bool force = false}) async {
+    if (!isLoggedIn || _profileLoading) return;
+    if (!force && _myProfile?.uid == _session.uid) return;
+    _profileLoading = true;
+    notifyListeners();
+    try {
+      _myProfile = await api.fetchUserProfile(_session.uid);
+      AppLog.d('profile', '账号资料已更新', details: '吾爱币等 ${_myProfile?.extraCredits.length ?? 0} 项');
+    } catch (error, stack) {
+      AppLog.w('profile', '读取账号资料失败', details: '$error');
+      AppLog.e('profile', '账号资料异常', error: error, stack: stack);
+    } finally {
+      _profileLoading = false;
+      notifyListeners();
+    }
   }
 
   /// 需要验证码时，登录页据此决定是否显示输入框。
   Future<LoginForm> loginForm() => api.fetchLoginForm();
+
+  // -------------------------------------------------------------------------
+  // 每日签到
+  // -------------------------------------------------------------------------
+
+  SignResult? _signResult;
+  SignResult? get signResult => _signResult;
+
+  bool _signing = false;
+  bool get signing => _signing;
+
+  /// 今天的本地日期键（`yyyy-MM-dd`）。
+  static String todayKey() {
+    final now = DateTime.now();
+    String two(int v) => v.toString().padLeft(2, '0');
+    return '${now.year}-${two(now.month)}-${two(now.day)}';
+  }
+
+  /// 今天是否已签到：本地记录或本次会话的结果都算。
+  bool get signedToday {
+    if (settings.lastSignDate == todayKey()) return true;
+    return _signResult?.ok ?? false;
+  }
+
+  /// 手动签到。并发调用会复用进行中的请求。
+  Future<SignResult> signDaily() async {
+    if (_signing) {
+      return _signResult ??
+          const SignResult(outcome: SignOutcome.failed, message: '签到进行中');
+    }
+    _signing = true;
+    notifyListeners();
+    try {
+      final result = await api.signDaily();
+      _signResult = result;
+      if (result.ok) await settings.setLastSignDate(todayKey());
+      if (result.outcome == SignOutcome.notLoggedIn) {
+        // 站点说没登录 —— 本地登录态已失效，别让 UI 继续显示已登录。
+        _session = SessionInfo.anonymous;
+      }
+      return result;
+    } catch (error, stack) {
+      AppLog.w('sign', '签到请求失败', details: '$error');
+      AppLog.e('sign', '签到异常', error: error, stack: stack);
+      const result = SignResult(outcome: SignOutcome.failed, message: '签到失败，请检查网络后重试');
+      _signResult = result;
+      return result;
+    } finally {
+      _signing = false;
+      notifyListeners();
+    }
+  }
+
+  /// 每日首开自动签到：已登录 + 设置开启 + 今天还没签过。
+  Future<void> maybeAutoSign() async {
+    if (!isLoggedIn || !settings.autoSign || _signing || signedToday) return;
+    AppLog.i('sign', '触发每日自动签到');
+    await signDaily();
+  }
 }
 
 /// 登录失败：把解析出的原因原样带给 UI（含"需要验证码"标记）。

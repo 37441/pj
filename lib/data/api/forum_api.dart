@@ -260,6 +260,29 @@ class ForumApi {
     }
   }
 
+  /// 每日签到。
+  ///
+  /// 52pojie 的签到是 Discuz 任务 `id=2`：先申请任务（`do=apply`），
+  /// 再领取奖励（`do=draw`），结果在 draw 返回的提示页里。
+  /// 两个请求都用 GET（Discuz 从 query 取参数；原站脚本用 PUT 也能通）。
+  /// apply 的返回不作判定 —— 已签到时它同样会给出提示，以 draw 为准。
+  Future<SignResult> signDaily() async {
+    AppLog.i('sign', '开始签到（任务 id=2）');
+    await _client.get(
+      '/home.php',
+      query: {'mod': 'task', 'do': 'apply', 'id': '2'},
+      referer: AppConfig.baseUrl,
+    );
+    final draw = await _client.get(
+      '/home.php',
+      query: {'mod': 'task', 'do': 'draw', 'id': '2'},
+      referer: AppConfig.baseUrl,
+    );
+    final result = AccountParser.parseSignResult(draw.text);
+    AppLog.i('sign', '签到结果：${result.outcome} · ${result.message}');
+    return result;
+  }
+
   /// 用户主页。
   Future<UserProfile> fetchUserProfile(int uid) async {
     final response = await _client.get(

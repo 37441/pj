@@ -25,9 +25,13 @@ class _RanklistPageState extends State<RanklistPage> {
       RankTab(query: 'type=thread&view=favorites&orderby=thisweek', label: '本周收藏'),
     ],
     '用户榜': [
-      RankTab(query: 'type=member&view=posts&orderby=thisweek', label: '本周发帖'),
-      RankTab(query: 'type=member&view=onlinetime&orderby=thisweek', label: '本周在线'),
-      RankTab(query: 'type=member&view=credits&orderby=thisweek', label: '本周积分'),
+      // 站点用户榜只有 view=post（发帖数/精华数/最近30天）与 view=credit（积分/吾爱币/威望），
+      // 查询串取自页面页签链接；不存在的 view/orderby 组合会返回「没有相关成员」。
+      RankTab(query: 'type=member&view=post&orderby=posts', label: '发帖数'),
+      RankTab(query: 'type=member&view=post&orderby=digestposts', label: '精华数'),
+      RankTab(query: 'type=member&view=credit&orderby=all', label: '积分'),
+      RankTab(query: 'type=member&view=credit&orderby=2', label: '吾爱币'),
+      RankTab(query: 'type=member&view=credit&orderby=1', label: '威望'),
     ],
   };
 

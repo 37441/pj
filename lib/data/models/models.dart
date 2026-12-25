@@ -434,6 +434,7 @@ class UserProfile {
     this.registrationTime,
     this.lastActive,
     this.location,
+    this.extraCredits = const {},
   });
 
   final int uid;
@@ -445,4 +446,41 @@ class UserProfile {
   final String? registrationTime;
   final String? lastActive;
   final String? location;
+
+  /// 积分项（如「吾爱币」「贡献值」「热心值」），按页面出现顺序保留。
+  final Map<String, String> extraCredits;
+}
+
+// ---------------------------------------------------------------------------
+// 每日签到
+// ---------------------------------------------------------------------------
+
+/// 签到结果类型。
+enum SignOutcome {
+  /// 本次签到成功。
+  success,
+
+  /// 今天已经签过。
+  alreadySigned,
+
+  /// 登录态失效。
+  notLoggedIn,
+
+  /// 站点返回了无法归类的提示。
+  failed,
+}
+
+/// 每日签到结果（Discuz 任务 `id=2`：申请任务 → 领取奖励）。
+class SignResult {
+  const SignResult({required this.outcome, required this.message});
+
+  final SignOutcome outcome;
+
+  /// 站点提示文本（原样保留，便于排查）。
+  final String message;
+
+  /// 视为「今天已签」：成功或已签过都算。
+  bool get ok => outcome == SignOutcome.success || outcome == SignOutcome.alreadySigned;
+
+  bool get alreadySigned => outcome == SignOutcome.alreadySigned;
 }

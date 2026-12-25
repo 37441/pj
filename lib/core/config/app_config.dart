@@ -8,6 +8,9 @@ abstract final class AppConfig {
   static const String attachHost = 'https://attach.52pojie.cn';
   static const String avatarHost = 'https://avatar.52pojie.cn';
 
+  /// 应用版本号；发版时同步抬 pubspec.yaml 的 version。
+  static const String appVersion = '1.1.0';
+
   static const String siteName = '吾爱破解';
   static const String siteHost = 'www.52pojie.cn';
 

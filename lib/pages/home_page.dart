@@ -25,7 +25,11 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
   GuideView _view = GuideView.newThread;
 
   /// 板块筛选；null 表示全部板块（走全站导读）。
-  HomeBoard? _board;
+  int? _fid;
+  String? _boardName;
+
+  /// 版块索引缓存；首次打开筛选面板时加载。
+  List<ForumGroup>? _groups;
   late Future<ThreadListResult> _future;
 
   List<PortalItem> _notices = const [];
@@ -35,14 +39,18 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
     super.initState();
     _future = _load();
     _loadNotices();
+    // 每日首开自动签到：登录态就绪且设置开启时补一次（当天已签会跳过）。
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) AppScope.read(context).maybeAutoSign();
+    });
   }
 
   Future<ThreadListResult> _load() {
     final api = AppScope.read(context).api;
-    final board = _board;
-    if (board == null) return api.fetchGuide(view: _view);
+    final fid = _fid;
+    if (fid == null) return api.fetchGuide(view: _view);
     // 选中板块后：最新 / 回复 / 热门 / 精华 映射成该版块的排序与精华筛选。
-    return api.fetchBoardThreads(fid: board.fid, view: _view);
+    return api.fetchBoardThreads(fid: fid, view: _view);
   }
 
   Future<void> _loadNotices() async {
@@ -71,12 +79,45 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
     });
   }
 
-  void _switchBoard(HomeBoard? board) {
-    if (board == _board) return;
+  void _switchBoard(int? fid, String? name) {
+    if (fid == _fid) return;
     setState(() {
-      _board = board;
+      _fid = fid;
+      _boardName = name;
       _future = _load();
     });
+  }
+
+  /// 打开全版块选择面板。
+  Future<void> _openBoardPicker() async {
+    var groups = _groups;
+    if (groups == null) {
+      try {
+        groups = await AppScope.read(context).api.fetchForumIndex();
+        _groups = groups;
+      } catch (error) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(content: Text('版块列表加载失败：$error')));
+        return;
+      }
+    }
+    if (!mounted) return;
+    final picked = await showModalBottomSheet<_BoardPick>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
+      ),
+      builder: (sheetContext) => _BoardPickerSheet(
+        groups: groups!,
+        selectedFid: _fid,
+      ),
+    );
+    if (picked == null || !mounted) return;
+    _switchBoard(picked.fid, picked.name);
   }
 
   @override
@@ -97,9 +138,9 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
                 pinned: true,
                 delegate: _StickyToolbarDelegate(
                   view: _view,
-                  board: _board,
+                  boardName: _boardName,
                   onViewChanged: _switchView,
-                  onBoardChanged: _switchBoard,
+                  onBoardTap: _openBoardPicker,
                 ),
               ),
               FutureBuilder<ThreadListResult>(
@@ -126,17 +167,18 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
                   }
                   final threads = snapshot.data?.threads ?? const <ThreadSummary>[];
                   if (threads.isEmpty) {
-                    final board = _board;
+                    final boardName = _boardName;
                     return SliverFillRemaining(
                       hasScrollBody: false,
                       child: StateView(
                         isEmpty: true,
-                        emptyText: board == null ? '这个分类暂时没有内容' : '${board.label}暂时没有内容',
+                        emptyText: boardName == null ? '这个分类暂时没有内容' : '「$boardName」暂时没有内容',
                       ),
                     );
                   }
                   return SliverPadding(
-                    padding: const EdgeInsets.fromLTRB(12, 4, 12, 96),
+                    // 吸顶筛选条与第一张卡片之间留足空隙。
+                    padding: const EdgeInsets.fromLTRB(12, 14, 12, 96),
                     sliver: SliverList.separated(
                       itemCount: threads.length,
                       separatorBuilder: (_, __) => const SizedBox(height: 12),
@@ -271,7 +313,7 @@ class _NoticeStrip extends StatelessWidget {
                       color: AppColors.brandSoft,
                       borderRadius: BorderRadius.circular(10),
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.campaign_outlined,
                       size: 19,
                       color: AppColors.brandSoftText,
@@ -319,15 +361,15 @@ class _NoticeStrip extends StatelessWidget {
 class _StickyToolbarDelegate extends SliverPersistentHeaderDelegate {
   const _StickyToolbarDelegate({
     required this.view,
-    required this.board,
+    required this.boardName,
     required this.onViewChanged,
-    required this.onBoardChanged,
+    required this.onBoardTap,
   });
 
   final GuideView view;
-  final HomeBoard? board;
+  final String? boardName;
   final ValueChanged<GuideView> onViewChanged;
-  final ValueChanged<HomeBoard?> onBoardChanged;
+  final VoidCallback onBoardTap;
 
   static const double _height = 100;
 
@@ -347,7 +389,7 @@ class _StickyToolbarDelegate extends SliverPersistentHeaderDelegate {
         child: Column(
           children: [
             _SegmentBar(current: view, onChanged: onViewChanged),
-            _BoardFilterBar(board: board, onChanged: onBoardChanged),
+            _BoardFilterBar(boardName: boardName, onTap: onBoardTap),
           ],
         ),
       ),
@@ -356,62 +398,28 @@ class _StickyToolbarDelegate extends SliverPersistentHeaderDelegate {
 
   @override
   bool shouldRebuild(covariant _StickyToolbarDelegate oldDelegate) =>
-      oldDelegate.view != view || oldDelegate.board != board;
+      oldDelegate.view != view || oldDelegate.boardName != boardName;
 }
 
-/// 板块筛选：胶囊下拉按钮，选项为「全部板块 / 悬赏问答区 / 精品软件区」。
+/// 板块筛选：胶囊按钮，点开全版块选择面板。
 class _BoardFilterBar extends StatelessWidget {
-  const _BoardFilterBar({required this.board, required this.onChanged});
+  const _BoardFilterBar({required this.boardName, required this.onTap});
 
-  final HomeBoard? board;
-  final ValueChanged<HomeBoard?> onChanged;
+  final String? boardName;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final selected = board;
-    final active = selected != null;
+    final active = boardName != null;
     return SizedBox(
       height: 40,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(12, 2, 12, 6),
         child: Row(
           children: [
-            PopupMenuButton<HomeBoard?>(
-              tooltip: '筛选板块',
-              initialValue: selected,
-              position: PopupMenuPosition.under,
-              offset: const Offset(0, 6),
-              color: Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-              onSelected: onChanged,
-              itemBuilder: (context) => [
-                for (final item in <HomeBoard?>[null, ...HomeBoard.values])
-                  PopupMenuItem<HomeBoard?>(
-                    value: item,
-                    height: 42,
-                    child: Row(
-                      children: [
-                        Icon(
-                          item == null ? Icons.apps_rounded : Icons.forum_outlined,
-                          size: 18,
-                          color: item == selected ? AppColors.brand : AppColors.textMuted,
-                        ),
-                        const SizedBox(width: 10),
-                        Text(
-                          item?.label ?? '全部板块',
-                          style: TextStyle(
-                            fontSize: 13.5,
-                            fontWeight: item == selected ? FontWeight.w600 : FontWeight.w500,
-                            color: item == selected ? AppColors.brand : AppColors.textBody,
-                          ),
-                        ),
-                        const Spacer(),
-                        if (item == selected)
-                          const Icon(Icons.check_rounded, size: 18, color: AppColors.brand),
-                      ],
-                    ),
-                  ),
-              ],
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: onTap,
               child: Container(
                 height: 32,
                 padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -431,12 +439,17 @@ class _BoardFilterBar extends StatelessWidget {
                       color: active ? AppColors.brand : AppColors.textBody,
                     ),
                     const SizedBox(width: 5),
-                    Text(
-                      selected?.label ?? '板块筛选',
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w600,
-                        color: active ? AppColors.brand : AppColors.textBody,
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 150),
+                      child: Text(
+                        boardName ?? '板块筛选',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                          color: active ? AppColors.brand : AppColors.textBody,
+                        ),
                       ),
                     ),
                     const SizedBox(width: 1),
@@ -453,13 +466,200 @@ class _BoardFilterBar extends StatelessWidget {
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  '仅看「${selected.label}」的最新 / 精华',
+                  '仅看「$boardName」的最新 / 精华',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(fontSize: 11.5, color: AppColors.textMuted),
                 ),
               ),
             ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 板块选择结果：fid 为 null 表示全部板块。
+class _BoardPick {
+  const _BoardPick({required this.fid, required this.name});
+
+  final int? fid;
+  final String? name;
+}
+
+class _SubBoardEntry {
+  const _SubBoardEntry(this.board);
+
+  final ForumBoard board;
+}
+
+/// 全版块选择面板：按版块分区展示，支持点击切换。
+class _BoardPickerSheet extends StatelessWidget {
+  const _BoardPickerSheet({required this.groups, required this.selectedFid});
+
+  final List<ForumGroup> groups;
+  final int? selectedFid;
+
+  @override
+  Widget build(BuildContext context) {
+    final maxHeight = MediaQuery.sizeOf(context).height * 0.72;
+    final entries = <Object>[];
+    for (final group in groups) {
+      if (group.boards.isEmpty) continue;
+      entries.add(group.name);
+      for (final board in group.boards) {
+        entries.add(board);
+        for (final sub in board.subBoards) {
+          entries.add(_SubBoardEntry(sub));
+        }
+      }
+    }
+
+    return SafeArea(
+      top: false,
+      child: SizedBox(
+        height: maxHeight,
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 14, 10, 6),
+              child: Row(
+                children: [
+                  const Expanded(
+                    child: Text(
+                      '选择板块',
+                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                  IconButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    icon: const Icon(Icons.close_rounded, size: 20),
+                    color: AppColors.textMuted,
+                    tooltip: '关闭',
+                  ),
+                ],
+              ),
+            ),
+            const Divider(height: 1, color: AppColors.lightBorder),
+            Expanded(
+              child: ListView.builder(
+                padding: const EdgeInsets.only(bottom: 12),
+                itemCount: entries.length + 1,
+                itemBuilder: (context, index) {
+                  if (index == 0) {
+                    return _BoardTile(
+                      name: '全部板块',
+                      subtitle: '全站导读（最新 / 回复 / 热门 / 精华）',
+                      selected: selectedFid == null,
+                      icon: Icons.apps_rounded,
+                      onTap: () => Navigator.of(context).pop(const _BoardPick(fid: null, name: null)),
+                    );
+                  }
+                  final entry = entries[index - 1];
+                  if (entry is String) {
+                    return Padding(
+                      padding: const EdgeInsets.fromLTRB(18, 14, 18, 4),
+                      child: Text(
+                        entry,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.textMuted,
+                        ),
+                      ),
+                    );
+                  }
+                  if (entry is ForumBoard) {
+                    final today = entry.todayCount;
+                    final subtitle = (today != null && today > 0)
+                        ? '今日 $today'
+                        : (entry.description?.isNotEmpty == true ? entry.description! : '进入版块');
+                    return _BoardTile(
+                      name: entry.name,
+                      subtitle: subtitle,
+                      selected: selectedFid == entry.fid,
+                      icon: Icons.forum_outlined,
+                      onTap: () => Navigator.of(context).pop(
+                        _BoardPick(fid: entry.fid, name: entry.name),
+                      ),
+                    );
+                  }
+                  final sub = (entry as _SubBoardEntry).board;
+                  return _BoardTile(
+                    name: sub.name,
+                    subtitle: '子版块',
+                    selected: selectedFid == sub.fid,
+                    icon: Icons.subdirectory_arrow_right_rounded,
+                    indent: true,
+                    onTap: () => Navigator.of(context).pop(
+                      _BoardPick(fid: sub.fid, name: sub.name),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _BoardTile extends StatelessWidget {
+  const _BoardTile({
+    required this.name,
+    required this.subtitle,
+    required this.selected,
+    required this.icon,
+    required this.onTap,
+    this.indent = false,
+  });
+
+  final String name;
+  final String subtitle;
+  final bool selected;
+  final IconData icon;
+  final VoidCallback onTap;
+  final bool indent;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(indent ? 38 : 18, 10, 18, 10),
+        child: Row(
+          children: [
+            Icon(icon, size: 18, color: selected ? AppColors.brand : AppColors.textMuted),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                      color: selected ? AppColors.brand : AppColors.textPrimary,
+                    ),
+                  ),
+                  if (subtitle.isNotEmpty) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 11.5, color: AppColors.textMuted),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            if (selected) Icon(Icons.check_rounded, size: 18, color: AppColors.brand),
           ],
         ),
       ),
@@ -604,7 +804,7 @@ class _ThreadCard extends StatelessWidget {
                       ),
                       child: Text(
                         thread.typeName!,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w500,
                           color: AppColors.brandSoftText,

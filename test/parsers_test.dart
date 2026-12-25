@@ -255,6 +255,26 @@ void main() {
       expect(first.uid, isNotNull);
       expect(first.value, isNotNull);
     });
+
+    test('积分排行（view=credit&orderby=all）', () {
+      // 站点用户榜数值写在 `<dd><p>[头衔] 积分数: 256354</p></dd>`，
+      // 不能用 dd a 取（dd 里没有链接），否则 value 恒为 null。
+      final result = RanklistParser.parse(loadFixture('ranklist_member_credit.html.gbk'));
+      expect(result.entries.length, 20);
+      expect(result.title, contains('用户'));
+      final first = result.entries.first;
+      expect(first.rank, 1);
+      expect(first.title, 'LCG');
+      expect(first.uid, isNotNull);
+      expect(first.value, '256354');
+      expect(first.forumName, '积分数');
+      for (final entry in result.entries) {
+        expect(entry.value, isNotNull, reason: '第 ${entry.rank} 名缺少数值');
+        expect(RegExp(r'^\d+$').hasMatch(entry.value!), isTrue,
+            reason: '第 ${entry.rank} 名数值不是数字: ${entry.value}');
+        expect(entry.title, isNot(contains('串个门')));
+      }
+    });
   });
 
   group('账号解析', () {
@@ -310,6 +330,88 @@ void main() {
       const notice = '<html><body><div id="messagetext" class="alert_info">'
           '<p>您需要先登录才能继续本操作</p></div></body></html>';
       expect(AccountParser.parseNotice(notice), contains('需要先登录'));
+    });
+
+    test('签到结果：恭喜 → 成功', () {
+      const page = '<html><body><div id="messagetext" class="alert_right">'
+          '<p>恭喜，签到成功，获得 2 吾爱币奖励</p></div></body></html>';
+      final result = AccountParser.parseSignResult(page);
+      expect(result.outcome, SignOutcome.success);
+      expect(result.ok, isTrue);
+      expect(result.message, contains('恭喜'));
+    });
+
+    test('签到结果：不是进行中的任务 → 已签到', () {
+      const page = '<html><body><div id="messagetext" class="alert_info">'
+          '<p>抱歉，您不是进行中的任务</p></div></body></html>';
+      final result = AccountParser.parseSignResult(page);
+      expect(result.outcome, SignOutcome.alreadySigned);
+      expect(result.ok, isTrue);
+    });
+
+    test('签到结果：需要登录 → 登录态失效', () {
+      const page = '<html><body><div id="messagetext" class="alert_error">'
+          '<p>您需要先登录才能继续本操作</p></div></body></html>';
+      final result = AccountParser.parseSignResult(page);
+      expect(result.outcome, SignOutcome.notLoggedIn);
+      expect(result.ok, isFalse);
+    });
+
+    test('签到结果：未知提示或空页 → 失败', () {
+      expect(
+        AccountParser.parseSignResult(
+          '<html><body><div id="messagetext"><p>系统繁忙，请稍后再试</p></div></body></html>',
+        ).outcome,
+        SignOutcome.failed,
+      );
+      expect(AccountParser.parseSignResult('<html></html>').outcome, SignOutcome.failed);
+    });
+
+    test('用户主页：解析吾爱币等附加积分项', () {
+      const page = '<html><body>'
+          '<div id="uhd"><h2><span class="xs2">测试用户</span></h2></div>'
+          '<ul id="pbbs">'
+          '<li>积分: 120</li>'
+          '<li>帖子: 34</li>'
+          '<li>注册时间: 2020-1-2</li>'
+          '<li>最后访问: 2024-5-6</li>'
+          '<li>居住地: 北京</li>'
+          '<li>威望: 5</li>'
+          '<li>吾爱币: 88</li>'
+          '<li>贡献值：3</li>'
+          '<li>热心值 12</li>'
+          '<li>采纳率: 50%</li>'
+          '</ul></body></html>';
+      final profile = AccountParser.parseUserProfile(page, uid: 42);
+      expect(profile, isNotNull);
+      expect(profile!.name, '测试用户');
+      expect(profile.posts, 34);
+      expect(profile.credits, '120');
+      expect(profile.registrationTime, '2020-1-2');
+      expect(profile.location, '北京');
+      expect(profile.extraCredits['吾爱币'], '88');
+      expect(profile.extraCredits['贡献值'], '3');
+      expect(profile.extraCredits['热心值'], '12');
+      expect(profile.extraCredits['采纳率'], '50%');
+      expect(profile.extraCredits.containsKey('积分'), isFalse);
+      expect(profile.extraCredits.containsKey('帖子'), isFalse);
+    });
+
+    test('用户主页：积分不在 #pbbs 时兜底抓吾爱币', () {
+      const page = '<html><body>'
+          '<div id="uhd"><h2><span class="xs2">某某</span></h2></div>'
+          '<div class="pf_l"><span>吾爱币: 66</span> <span>贡献值: 2</span></div>'
+          '</body></html>';
+      final profile = AccountParser.parseUserProfile(page, uid: 7);
+      expect(profile, isNotNull);
+      expect(profile!.extraCredits['吾爱币'], '66');
+      expect(profile.extraCredits['贡献值'], '2');
+    });
+
+    test('用户主页：提示页返回 null', () {
+      const page = '<html><body><div id="messagetext"><p>请先登录后才能继续浏览</p></div>'
+          '</body></html>';
+      expect(AccountParser.parseUserProfile(page, uid: 1), isNull);
     });
   });
 

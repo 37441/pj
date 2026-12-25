@@ -125,7 +125,7 @@ class _LoginPageState extends State<LoginPage> {
                 children: [
                   Row(
                     children: [
-                      const Icon(Icons.shield_outlined, size: 18, color: AppColors.brand),
+                      Icon(Icons.shield_outlined, size: 18, color: AppColors.brand),
                       const SizedBox(width: 8),
                       Text('在网页里登录，更安全', style: theme.textTheme.titleSmall),
                     ],

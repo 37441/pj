@@ -152,14 +152,22 @@ abstract final class RanklistParser {
     }
     if (name == null) return null;
 
+    // 数值：`<dd><p>[头衔] 积分数: 256354</p></dd>` / `<dd><p>帖子数: 51165</p></dd>`。
+    // 冒号前的汉字是项目名（积分数/帖子数/在线时间…），冒号后是数值。
     String? value;
-    final stat = item.querySelector('dd p a') ?? item.querySelector('dd:not(.ranknum):not(.avt) a');
-    if (stat != null) {
-      final text = HtmlUtils.text(stat);
-      if (text.isNotEmpty) value = text;
+    String? label;
+    final statText = HtmlUtils.normalize(item.querySelector('dd p')?.text ?? '');
+    if (statText.isNotEmpty) {
+      final match = RegExp(r'([\u4e00-\u9fa5]+)\s*[:：]\s*([0-9][0-9,\.]*)')
+          .firstMatch(statText);
+      if (match != null) {
+        label = match.group(1);
+        value = match.group(2);
+      } else {
+        final numMatch = RegExp(r'[0-9][0-9,\.]*').firstMatch(statText);
+        if (numMatch != null) value = numMatch.group(0);
+      }
     }
-    final statText = item.querySelector('dd p')?.text ?? '';
-    final labelMatch = RegExp(r'([\u4e00-\u9fa5]+)\s*[:：]').firstMatch(statText);
 
     return RankEntry(
       rank: rank,
@@ -167,7 +175,7 @@ abstract final class RanklistParser {
       uid: uid,
       value: value,
       avatar: avatar,
-      forumName: labelMatch?.group(1),
+      forumName: label,
       url: uid == null ? null : UrlUtils.spaceUrl(uid),
     );
   }

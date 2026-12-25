@@ -160,6 +160,12 @@ abstract final class AccountParser {
     String? registrationTime;
     String? lastActive;
     String? location;
+    final extraCredits = <String, String>{};
+
+    // 站点把积分体系换成「威望 / 吾爱币 / 贡献值 / 悬赏值 / 采纳率 / 热心值 / 违规」，
+    // 资料页里是一行一个 `<li>吾爱币: 12</li>`（有的模板省略冒号）。
+    final creditItem = RegExp(r'^([\u4e00-\u9fa5]{2,6})[:：]?\s*([\d.,]+\s*%?)$');
+    final knownLabels = <String>{'帖子', '积分', '注册时间', '最后访问', '最后活动', '居住地', '来自'};
 
     for (final li in doc.querySelectorAll('#pbbs li, .pf_l li, ul.pf_l li')) {
       final text = HtmlUtils.text(li);
@@ -173,6 +179,20 @@ abstract final class AccountParser {
         lastActive = text.replaceFirst(RegExp(r'^最后(访问|活动)[:：]?\s*'), '');
       } else if (text.startsWith('居住地') || text.startsWith('来自')) {
         location = text.replaceFirst(RegExp(r'^(居住地|来自)[:：]?\s*'), '');
+      } else {
+        final m = creditItem.firstMatch(text);
+        if (m != null && !knownLabels.contains(m.group(1))) {
+          extraCredits[m.group(1)!] = m.group(2)!.replaceAll(' ', '');
+        }
+      }
+    }
+
+    // 兜底：有些页面把积分放在资料表格里，不是 #pbbs 列表。
+    if (extraCredits.isEmpty) {
+      final bodyText = HtmlUtils.normalize(doc.body?.text ?? '');
+      final inline = RegExp(r'(吾爱币|贡献值|热心值|悬赏值|采纳率|违规|威望)[:：]?\s*([\d.,]+\s*%?)');
+      for (final m in inline.allMatches(bodyText)) {
+        extraCredits.putIfAbsent(m.group(1)!, () => m.group(2)!.replaceAll(' ', ''));
       }
     }
 
@@ -186,6 +206,7 @@ abstract final class AccountParser {
       registrationTime: registrationTime,
       lastActive: lastActive,
       location: location,
+      extraCredits: extraCredits,
     );
   }
 
@@ -196,6 +217,35 @@ abstract final class AccountParser {
       doc.querySelector('#messagetext, .alert_error, .alert_info')?.text ?? '',
     );
     return text.isEmpty ? null : text;
+  }
+
+  /// 解析每日签到（Discuz 任务 `id=2`）的提示页。
+  ///
+  /// 站点没有签到 JSON 接口：申请任务 → 领取奖励后返回一张「提示信息」页，
+  /// 只能按 `#messagetext` 里的文案判定结果（原站脚本同样这么做）：
+  /// - 「恭喜」 → 本次签到成功；
+  /// - 「不是进行中的任务」 → 今日已签到；
+  /// - 「您需要先登录」 → 登录态失效。
+  static SignResult parseSignResult(String html) {
+    final doc = HtmlUtils.parse(html);
+    final notice = HtmlUtils.normalize(
+      doc.querySelector('#messagetext p')?.text ??
+          doc.querySelector('#messagetext')?.text ??
+          '',
+    );
+    if (notice.isEmpty) {
+      return const SignResult(outcome: SignOutcome.failed, message: '签到失败：站点未返回提示');
+    }
+    if (notice.contains('您需要先登录')) {
+      return SignResult(outcome: SignOutcome.notLoggedIn, message: notice);
+    }
+    if (notice.contains('恭喜')) {
+      return SignResult(outcome: SignOutcome.success, message: notice);
+    }
+    if (notice.contains('不是进行中的任务') || notice.contains('已完成')) {
+      return SignResult(outcome: SignOutcome.alreadySigned, message: notice);
+    }
+    return SignResult(outcome: SignOutcome.failed, message: notice);
   }
 }
 

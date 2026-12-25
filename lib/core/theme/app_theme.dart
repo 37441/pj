@@ -1,22 +1,37 @@
 import 'package:flutter/material.dart';
 
 import 'app_color_scheme.dart';
+
+export 'app_color_scheme.dart' show AppThemeTint, AppPalette;
 import 'app_elevation.dart';
 import 'app_motion.dart';
 import 'app_radius.dart';
 import 'app_spacing.dart';
 import 'app_typography.dart';
 
-/// 兼容别名：所有色值都来自 [AppPalette]（海洋蓝主题）。
+/// 兼容别名：语义色值都走这里。
 ///
-/// 页面里直接写 `AppColors.brand` 这类语义名，色值改动只发生在
-/// [AppPalette] 一处。
+/// 品牌色系（[brand] / [brandDark] / [brandSoft] / [brandSoftText] / [pillActive]）
+/// 随用户在「设置 → 外观 → 主题色」里选中的 [AppThemeTint] 变化，
+/// 其余固定色值来自 [AppPalette]。
+///
+/// 注意：品牌色系是 getter，不是 const，不能写在 `const` 表达式里。
 abstract final class AppColors {
-  static const Color brand = AppPalette.ocean;
-  static const Color brandDark = AppPalette.oceanDeep;
-  static const Color brandSoft = AppPalette.oceanTint;
-  static const Color brandSoftText = AppPalette.oceanOnTint;
-  static const Color pillActive = AppPalette.ocean;
+  static AppThemeTint _tint = AppThemeTint.defaultTint;
+
+  /// 当前生效的主题色。
+  static AppThemeTint get tint => _tint;
+
+  /// 切换主题色（由设置服务 / bootstrap 调用）。
+  static void applyTint(AppThemeTint tint) {
+    _tint = tint;
+  }
+
+  static Color get brand => _tint.brand;
+  static Color get brandDark => _tint.deep;
+  static Color get brandSoft => _tint.tint;
+  static Color get brandSoftText => _tint.onTint;
+  static Color get pillActive => _tint.brand;
   static const Color accent = AppPalette.coral;
   static const Color success = AppPalette.kelp;
   static const Color warning = AppPalette.amber;
@@ -46,7 +61,7 @@ abstract final class AppTheme {
 
   static ThemeData _build(Brightness brightness) {
     final isDark = brightness == Brightness.dark;
-    final scheme = isDark ? darkScheme : lightScheme;
+    final scheme = isDark ? darkSchemeFor(AppColors.tint) : lightSchemeFor(AppColors.tint);
 
     final base = ThemeData(
       useMaterial3: true,
@@ -181,7 +196,7 @@ abstract final class AppTheme {
         ),
       ),
       chipTheme: ChipThemeData(
-        backgroundColor: isDark ? AppPalette.surfaceMutedDark : AppPalette.oceanTint,
+        backgroundColor: isDark ? AppPalette.surfaceMutedDark : AppColors.tint.tint,
         labelStyle: AppTypography.caption.copyWith(color: scheme.onPrimaryContainer),
         side: BorderSide.none,
         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: 2),
