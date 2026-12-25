@@ -134,6 +134,7 @@ class AppState extends ChangeNotifier {
     await api.logout();
     _session = SessionInfo.anonymous;
     _myProfile = null;
+    _profileFailed = false;
     notifyListeners();
   }
 
@@ -147,6 +148,10 @@ class AppState extends ChangeNotifier {
   bool _profileLoading = false;
   bool get profileLoading => _profileLoading;
 
+  /// 最近一次拉取账号资料是否失败（我的页据此显示重试入口）。
+  bool _profileFailed = false;
+  bool get profileFailed => _profileFailed;
+
   /// 拉取当前账号的资料页，拿积分体系（吾爱币、贡献值、热心值…）。
   ///
   /// 游客拿不到资料页，未登录直接返回；失败只记日志，不打断 UI。
@@ -154,11 +159,13 @@ class AppState extends ChangeNotifier {
     if (!isLoggedIn || _profileLoading) return;
     if (!force && _myProfile?.uid == _session.uid) return;
     _profileLoading = true;
+    _profileFailed = false;
     notifyListeners();
     try {
       _myProfile = await api.fetchUserProfile(_session.uid);
       AppLog.d('profile', '账号资料已更新', details: '吾爱币等 ${_myProfile?.extraCredits.length ?? 0} 项');
     } catch (error, stack) {
+      _profileFailed = true;
       AppLog.w('profile', '读取账号资料失败', details: '$error');
       AppLog.e('profile', '账号资料异常', error: error, stack: stack);
     } finally {
@@ -220,13 +227,6 @@ class AppState extends ChangeNotifier {
       _signing = false;
       notifyListeners();
     }
-  }
-
-  /// 每日首开自动签到：已登录 + 设置开启 + 今天还没签过。
-  Future<void> maybeAutoSign() async {
-    if (!isLoggedIn || !settings.autoSign || _signing || signedToday) return;
-    AppLog.i('sign', '触发每日自动签到');
-    await signDaily();
   }
 }
 

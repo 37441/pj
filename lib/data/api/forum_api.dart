@@ -265,67 +265,66 @@ class ForumApi {
   ///
   /// 52pojie 的签到是 Discuz 任务 `id=2`：先申请任务（`do=apply`），
   /// 再领取奖励（`do=draw`），结果在 draw 返回的提示页里。
-  /// 两个请求都用 GET（Discuz 从 query 取参数；原站脚本用 PUT 也能通）。
-  /// apply 的返回不作判定 —— 已签到时它同样会给出提示，以 draw 为准。
   ///
-  /// 站点 WAF 对签到这类接口要求过 JS 挑战：Dio 拿到的会是 403 挑战页。
-  /// 这时改用系统 WebView 兜底（见 [_signViaWeb]）。
+  /// 站点 WAF 对签到这类接口要求过 JS 挑战：纯 Dio 请求只会拿到 403 挑战页，
+  /// 而且 apply 页还会弹 4 位数字验证码。所以签到一律走系统 WebView
+  /// （[WebSignActivity]）：它跑过 WAF 挑战、把验证码图抠出来弹窗让用户填，
+  /// 用户点「确定」后直接把输入值写回页面表单提交，再把结果提示页 HTML
+  /// 交给 [AccountParser.parseSignResult] 判定。
   Future<SignResult> signDaily() async {
-    AppLog.i('sign', '开始签到（任务 id=2）');
-    try {
-      await _client.get(
-        '/home.php',
-        query: {'mod': 'task', 'do': 'apply', 'id': '2'},
-        referer: AppConfig.baseUrl,
-      );
-      final draw = await _client.get(
-        '/home.php',
-        query: {'mod': 'task', 'do': 'draw', 'id': '2'},
-        referer: AppConfig.baseUrl,
-      );
-      final result = AccountParser.parseSignResult(draw.text);
-      AppLog.i('sign', '签到结果：${result.outcome} · ${result.message}');
-      if (result.outcome != SignOutcome.failed) return result;
-      if (result.message != '签到失败：站点未返回提示') return result;
-      // 页面拿到了但不是 Discuz 提示页（多半是变了形的挑战页）：再走一次 WebView。
-      AppLog.w('sign', 'Dio 返回页面不含提示，改用 WebView 签到');
-      return _signViaWeb();
-    } on ApiException catch (error) {
-      if (!error.isWaf) rethrow;
-      AppLog.w('sign', 'Dio 被站点安全校验拦截，改用 WebView 签到', details: '$error');
-      return _signViaWeb();
-    }
+    AppLog.i('sign', '开始签到（任务 id=2，弹窗验证码）');
+    return _signViaWeb();
   }
 
-  /// WebView 兜底签到：把 cookie jar 的登录态注入系统 WebView，
-  /// 由真实浏览器跑过 WAF 挑战后依次请求 apply / draw，返回 draw 页 HTML。
+  /// WebView 签到：把 cookie jar 的登录态注入系统 WebView，
+  /// 由真实浏览器跑过 WAF 挑战、弹窗收集验证码，依次完成 apply / draw，
+  /// 返回最终提示页 HTML。
   Future<SignResult> _signViaWeb() async {
     final cookies = await _cookies.exportForWeb();
-    final html = await WebLoginBridge.signViaWeb(cookies);
-    if (html == null) {
-      AppLog.w('sign', 'WebView 签到未拿到页面');
-      return const SignResult(
-        outcome: SignOutcome.failed,
-        message: '签到失败：站点安全校验未通过，请稍后重试',
-      );
+    final web = await WebLoginBridge.signViaWeb(cookies);
+    if (!web.ok) {
+      final reason = web.error ?? '站点安全校验未通过，请稍后重试';
+      AppLog.w('sign', 'WebView 签到未拿到页面', details: reason);
+      return SignResult(outcome: SignOutcome.failed, message: '签到失败：$reason');
     }
-    final result = AccountParser.parseSignResult(html);
+    final result = AccountParser.parseSignResult(web.html!);
     AppLog.i('sign', 'WebView 签到结果：${result.outcome} · ${result.message}');
     return result;
   }
 
-  /// 用户主页。
+  /// 用户主页（「我的」页账号资料：吾爱币 / 贡献值 / 热心值等）。
+  ///
+  /// 这个接口很容易被站点 WAF 403 挑战页拦下（Dio 拿到的页面里没有资料字段），
+  /// 所以 Dio 抛 wafBlocked 或者解析不出资料时，改用透明 WebView 抓同一页
+  /// （见 [WebLoginBridge.fetchViaWeb]），跑过挑战 JS 后再解析。
   Future<UserProfile> fetchUserProfile(int uid) async {
-    final response = await _client.get(
-      '/home.php',
-      query: {'mod': 'space', 'uid': '$uid'},
-      referer: AppConfig.baseUrl,
-    );
-    final profile = AccountParser.parseUserProfile(response.text, uid: uid);
-    if (profile == null) {
-      throw const ApiException('无法读取用户资料（可能被站点限制）', kind: ApiErrorKind.forumMessage);
+    final url = Uri.parse('${AppConfig.baseUrl}/home.php')
+        .replace(queryParameters: {'mod': 'space', 'uid': '$uid'})
+        .toString();
+    try {
+      final response = await _client.get(
+        '/home.php',
+        query: {'mod': 'space', 'uid': '$uid'},
+        referer: AppConfig.baseUrl,
+      );
+      final profile = AccountParser.parseUserProfile(response.text, uid: uid);
+      if (profile != null) return profile;
+      AppLog.w('profile', 'Dio 返回页面解析不到资料，改用 WebView 抓取', details: url);
+    } on ApiException catch (error) {
+      if (!error.isWaf) rethrow;
+      AppLog.w('profile', 'Dio 被站点安全校验拦截（WAF 403），改用 WebView 抓取', details: '$error');
     }
-    return profile;
+
+    final cookies = await _cookies.exportForWeb();
+    final web = await WebLoginBridge.fetchViaWeb(url, cookies);
+    if (web.ok) {
+      final profile = AccountParser.parseUserProfile(web.html!, uid: uid);
+      if (profile != null) return profile;
+      AppLog.w('profile', 'WebView 抓到的页面仍未解析出资料');
+    } else {
+      AppLog.w('profile', 'WebView 抓取账号资料失败', details: web.error ?? '未知原因');
+    }
+    throw const ApiException('无法读取用户资料（可能被站点限制）', kind: ApiErrorKind.forumMessage);
   }
 
   // -------------------------------------------------------------------------

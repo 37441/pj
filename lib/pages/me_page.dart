@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../core/app_routes.dart';
@@ -10,8 +12,25 @@ import '../widgets/state_view.dart';
 import 'search_page.dart';
 
 /// 我的：登录态卡片 + 功能入口。
-class MePage extends StatelessWidget {
+class MePage extends StatefulWidget {
   const MePage({super.key});
+
+  @override
+  State<MePage> createState() => _MePageState();
+}
+
+class _MePageState extends State<MePage> {
+  @override
+  void initState() {
+    super.initState();
+    // 进入我的页时补拉一次账号资料（吾爱币、贡献值等）。
+    // 登录流程里的首次拉取可能正好撞上 WAF 403，这里兜底重试。
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final state = AppScope.of(context);
+      if (state.isLoggedIn) unawaited(state.loadMyProfile());
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -22,7 +41,11 @@ class MePage extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('我的')),
       body: RefreshIndicator(
-        onRefresh: state.refreshSession,
+        onRefresh: () async {
+          final state = AppScope.of(context);
+          await state.refreshSession();
+          if (state.isLoggedIn) await state.loadMyProfile(force: true);
+        },
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(14, 14, 14, 28),
@@ -126,8 +149,6 @@ class _ProfileCard extends StatelessWidget {
               onPressed: () async {
                 await Navigator.of(context).push(AppRoutes.login());
                 await state.refreshSession();
-                // 登录成功后顺手补一次今日签到（自动签到开着才生效）。
-                await state.maybeAutoSign();
               },
               child: const Text('登录'),
             ),
@@ -192,7 +213,7 @@ class _ProfileCard extends StatelessWidget {
               ),
             ],
           ),
-          if (_hasCredits(state) || state.profileLoading) ...[
+          if (_hasCredits(state) || state.profileLoading || state.profileFailed) ...[
             const SizedBox(height: 14),
             _CreditBar(state: state),
           ],
@@ -287,6 +308,24 @@ class _CreditBar extends StatelessWidget {
     }
 
     if (items.isEmpty) {
+      if (state.profileFailed) {
+        return Row(
+          children: [
+            Icon(Icons.error_outline, size: 16, color: theme.hintColor),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(
+                '账号积分读取失败，点击重试',
+                style: theme.textTheme.bodySmall?.copyWith(color: theme.hintColor),
+              ),
+            ),
+            TextButton(
+              onPressed: state.profileLoading ? null : () => state.loadMyProfile(force: true),
+              child: const Text('重试'),
+            ),
+          ],
+        );
+      }
       return Row(
         children: [
           const SizedBox(

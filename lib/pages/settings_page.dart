@@ -55,12 +55,6 @@ class SettingsPage extends StatelessWidget {
                       subtitle: const Text('当前解析器未提取签名，开启暂无效果'),
                     ),
                     const Divider(height: 1, indent: 16),
-                    SwitchListTile(
-                      value: settings.autoSign,
-                      onChanged: settings.setAutoSign,
-                      title: const Text('每日自动签到'),
-                      subtitle: const Text('每天首次打开且已登录时自动完成签到'),
-                    ),
                   ],
                 ),
               ),

@@ -42,6 +42,14 @@
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
             android:hardwareAccelerated="true" />
 
+        <!-- 透明抓页窗口：账号资料等接口被 WAF 403 挑战页拦下时，用它跑 JS 后取页面 -->
+        <activity
+            android:name=".WebFetchActivity"
+            android:exported="false"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar"
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
+            android:hardwareAccelerated="true" />
+
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />

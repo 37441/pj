@@ -4,6 +4,26 @@ import 'package:flutter/services.dart';
 
 import '../core/logging/app_logger.dart';
 
+/// WebView 签到结果：成功带 HTML，失败带原因（用户取消或站点未通过）。
+class WebSignResult {
+  const WebSignResult({this.html, this.error});
+
+  final String? html;
+  final String? error;
+
+  bool get ok => html != null && html!.isNotEmpty;
+}
+
+/// 透明 WebView 抓页的结果。
+class WebFetchResult {
+  const WebFetchResult({this.html, this.error});
+
+  final String? html;
+  final String? error;
+
+  bool get ok => html != null && html!.isNotEmpty;
+}
+
 /// 网页登录桥。
 ///
 /// 为什么不用 Dart 侧的表单登录：站点把 Discuz 原生验证码换成了自建的
@@ -36,29 +56,54 @@ abstract final class WebLoginBridge {
     }
   }
 
-  /// 在系统 WebView 里完成每日签到（task apply → task draw），返回 draw 页 HTML。
+  /// 在系统 WebView 里完成每日签到（弹窗验证码 → apply → draw），返回结果页 HTML。
   ///
-  /// 只在 Dio 被 WAF 挑战页 403 拦下时调用：挑战页要靠 JS 跑出 WAF cookie，
-  /// Dio 做不到，WebView 可以。
+  /// 站点 WAF 会拦纯 Dio 请求，验证码也必须由用户填；[WebSignActivity]
+  /// 负责跑过挑战、弹窗收集 4 位验证码并提交表单。
   ///
   /// [cookies] 是应用 cookie jar 导出的 `name=value` 列表，原生侧注入 WebView，
   /// 保证 WebView 里带着当前登录态。
-  /// 用户取消或窗口异常时返回 null（不抛异常）。
-  static Future<String?> signViaWeb(List<String> cookies) async {
+  static Future<WebSignResult> signViaWeb(List<String> cookies) async {
     try {
       final html = await _channel.invokeMethod<String>(
         'signViaWeb',
         <String, Object>{'cookies': cookies},
       );
-      if (html == null || html.isEmpty) return null;
+      if (html == null || html.isEmpty) {
+        return const WebSignResult(error: '签到窗口未返回页面');
+      }
       AppLog.i('sign', 'WebView 签到返回页面 ${html.length} 字符');
-      return html;
+      return WebSignResult(html: html);
     } on PlatformException catch (error) {
       AppLog.w('sign', 'WebView 签到失败', details: '${error.code} ${error.message}');
-      return null;
+      return WebSignResult(error: error.message ?? '签到失败');
     } on MissingPluginException {
       AppLog.w('sign', '当前平台不支持 WebView 签到');
-      return null;
+      return const WebSignResult(error: '当前平台不支持签到弹窗');
+    }
+  }
+
+  /// 用系统 WebView 打开 [url] 并返回渲染后的 HTML。
+  ///
+  /// 给被 WAF 403 挑战页拦下的接口（如账号资料 `home.php?mod=space`）兜底：
+  /// 挑战页靠 JS 跑出 WAF cookie，Dio 做不到。
+  static Future<WebFetchResult> fetchViaWeb(String url, List<String> cookies) async {
+    try {
+      final html = await _channel.invokeMethod<String>(
+        'fetchViaWeb',
+        <String, Object>{'url': url, 'cookies': cookies},
+      );
+      if (html == null || html.isEmpty) {
+        return const WebFetchResult(error: '抓页窗口未返回页面');
+      }
+      AppLog.i('web', 'WebView 抓页返回 ${html.length} 字符（$url）');
+      return WebFetchResult(html: html);
+    } on PlatformException catch (error) {
+      AppLog.w('web', 'WebView 抓页失败', details: '${error.code} ${error.message}');
+      return WebFetchResult(error: error.message ?? '抓页失败');
+    } on MissingPluginException {
+      AppLog.w('web', '当前平台不支持 WebView 抓页');
+      return const WebFetchResult(error: '当前平台不支持网页抓取');
     }
   }
 

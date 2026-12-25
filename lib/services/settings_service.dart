@@ -24,7 +24,6 @@ class SettingsService extends ChangeNotifier {
   static const _kLastFid = 'last_fid';
   static const _kGuideView = 'guide_view';
   static const _kVerboseLog = 'verbose_log';
-  static const _kAutoSign = 'auto_sign';
   static const _kLastSignDate = 'last_sign_date';
 
   /// 深色模式：跟随系统 / 强制浅色 / 强制深色。
@@ -103,14 +102,6 @@ class SettingsService extends ChangeNotifier {
 
   Future<void> setVerboseLog(bool value) async {
     await _prefs.setBool(_kVerboseLog, value);
-    notifyListeners();
-  }
-
-  /// 每日首开自动签到（默认开启）。
-  bool get autoSign => _prefs.getBool(_kAutoSign) ?? true;
-
-  Future<void> setAutoSign(bool value) async {
-    await _prefs.setBool(_kAutoSign, value);
     notifyListeners();
   }
 

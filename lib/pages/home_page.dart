@@ -39,10 +39,6 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
     super.initState();
     _future = _load();
     _loadNotices();
-    // 每日首开自动签到：登录态就绪且设置开启时补一次（当天已签会跳过）。
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) AppScope.read(context).maybeAutoSign();
-    });
   }
 
   Future<ThreadListResult> _load() {

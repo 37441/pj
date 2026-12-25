@@ -10,6 +10,7 @@ class MainActivity : FlutterActivity() {
 
     private var pendingLoginResult: MethodChannel.Result? = null
     private var pendingSignResult: MethodChannel.Result? = null
+    private var pendingFetchResult: MethodChannel.Result? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -21,6 +22,11 @@ class MainActivity : FlutterActivity() {
             when (call.method) {
                 "openLoginPage" -> openLoginPage(result)
                 "signViaWeb" -> signViaWeb(call.argument<List<String>>("cookies"), result)
+                "fetchViaWeb" -> fetchViaWeb(
+                    call.argument<String>("url"),
+                    call.argument<List<String>>("cookies"),
+                    result
+                )
                 else -> result.notImplemented()
             }
         }
@@ -81,6 +87,58 @@ class MainActivity : FlutterActivity() {
         }
         if (requestCode == REQUEST_WEB_SIGN) {
             finishSign(resultCode, data)
+            return
+        }
+        if (requestCode == REQUEST_WEB_FETCH) {
+            finishFetch(resultCode, data)
+        }
+    }
+
+    /**
+     * 拉起透明 WebView 抓页：给被 WAF 403 拦下的接口（账号资料）兜底。
+     */
+    private fun fetchViaWeb(url: String?, cookies: List<String>?, result: MethodChannel.Result) {
+        if (url.isNullOrBlank()) {
+            result.error("BAD_URL", "抓页地址为空", null)
+            return
+        }
+        if (pendingFetchResult != null) {
+            result.error("BUSY", "已有抓页请求在处理中", null)
+            return
+        }
+        pendingFetchResult = result
+        try {
+            val intent = Intent(this, WebFetchActivity::class.java)
+            intent.putExtra(WebFetchActivity.EXTRA_URL, url)
+            intent.putStringArrayListExtra(
+                WebFetchActivity.EXTRA_COOKIES,
+                ArrayList(cookies ?: emptyList())
+            )
+            startActivityForResult(intent, REQUEST_WEB_FETCH)
+        } catch (error: Exception) {
+            pendingFetchResult = null
+            result.error("LAUNCH_FAILED", error.message, null)
+        }
+    }
+
+    private fun finishFetch(resultCode: Int, data: Intent?) {
+        val result = pendingFetchResult ?: return
+        pendingFetchResult = null
+
+        if (resultCode == Activity.RESULT_OK) {
+            val html = data?.getStringExtra(WebFetchActivity.EXTRA_HTML)
+            if (html.isNullOrEmpty()) {
+                result.error("EMPTY_HTML", "抓页窗口未返回页面", null)
+            } else {
+                result.success(html)
+            }
+            return
+        }
+        val error = data?.getStringExtra(WebFetchActivity.EXTRA_ERROR)
+        if (error.isNullOrEmpty()) {
+            result.success(null)
+        } else {
+            result.error("FETCH_FAILED", error, null)
         }
     }
 
@@ -127,5 +185,6 @@ class MainActivity : FlutterActivity() {
         private const val CHANNEL = "pj52/web_login"
         private const val REQUEST_WEB_LOGIN = 5201
         private const val REQUEST_WEB_SIGN = 5202
+        private const val REQUEST_WEB_FETCH = 5203
     }
 }
